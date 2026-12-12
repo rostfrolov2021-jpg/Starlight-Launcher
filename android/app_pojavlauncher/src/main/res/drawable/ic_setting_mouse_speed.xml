@@ -7,7 +7,7 @@
       android:pathData="M4.5,40.7V4.3l25.2,29H18.5l4.7,9.3 -3.8,0.9 -4.6,-9.3 -10.3,6.5Z"
       android:strokeLineJoin="round"
       android:strokeWidth="3"
-      android:fillColor="#8c8c8c"
+      android:fillColor="@color/starlight_accent"
       android:strokeColor="#fff"
       android:fillType="evenOdd"
       android:strokeLineCap="round"/>

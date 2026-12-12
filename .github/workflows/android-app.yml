@@ -39,7 +39,7 @@ jobs:
         run: |
           if [ -n "$CF_KEY" ]; then export CURSEFORGE_API_KEY="$CF_KEY"; fi
           chmod +x gradlew
-          ./gradlew :app_pojavlauncher:assembleDebug --no-daemon --stacktrace -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64
+          ./gradlew :app_pojavlauncher:testDebugUnitTest :app_pojavlauncher:assembleDebug --no-daemon --stacktrace -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64
       - name: Verify distributable and Android signature
         run: |
           mkdir -p ../artifacts/android
@@ -48,8 +48,9 @@ jobs:
           python3 scripts/verify-apk.py "$apk"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$apk"
           cp "$apk" ../artifacts/android/Starlight-Android-arm64.apk
+          python3 scripts/create-update-manifest.py ../artifacts/android/Starlight-Android-arm64.apk ../artifacts/android/android-update.json
           cd ../artifacts/android
-          sha256sum Starlight-Android-arm64.apk > SHA256SUMS.txt
+          sha256sum Starlight-Android-arm64.apk android-update.json > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: starlight-android-apk
@@ -62,6 +63,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="android-mobile-${GITHUB_SHA:0:8}"
-          gh release create "$tag" artifacts/android/Starlight-Android-arm64.apk artifacts/android/SHA256SUMS.txt \
+          gh release create "$tag" artifacts/android/Starlight-Android-arm64.apk artifacts/android/SHA256SUMS.txt artifacts/android/android-update.json \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Starlight Android · ${GITHUB_SHA:0:8}" --notes-file android/RELEASE_NOTES.md

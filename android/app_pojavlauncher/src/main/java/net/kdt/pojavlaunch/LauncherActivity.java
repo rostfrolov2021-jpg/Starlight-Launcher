@@ -252,6 +252,15 @@ public class LauncherActivity extends BaseActivity {
         super.onResume();
         ContextExecutor.setActivity(this);
         mInstallTracker.attach();
+        new androidx.lifecycle.ViewModelProvider(this)
+                .get(net.kdt.pojavlaunch.updates.AndroidUpdateManager.class).checkOnStartup();
+        if (savedInstanceState == null) {
+            new androidx.lifecycle.ViewModelProvider(this).get(net.kdt.pojavlaunch.updates.AndroidUpdateManager.class)
+                    .state().observe(this, update -> {
+                        if (update.phase == net.kdt.pojavlaunch.updates.AndroidUpdateManager.Phase.AVAILABLE)
+                            Toast.makeText(this, R.string.starlight_update_notice, Toast.LENGTH_LONG).show();
+                    });
+        }
     }
 
     private void updateStarlightNavigation(Fragment fragment) {

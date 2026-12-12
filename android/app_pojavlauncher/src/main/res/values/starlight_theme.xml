@@ -1,0 +1,35 @@
+<resources>
+    <color name="starlight_border">#3C455D</color>
+    <color name="starlight_ripple">#337C5CFF</color>
+    <style name="StarlightEditText" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/starlight_input</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textColorHint">@color/secondary_text</item>
+    </style>
+    <style name="StarlightDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="colorAccent">@color/starlight_accent</item>
+        <item name="colorControlActivated">@color/starlight_accent</item>
+        <item name="android:colorBackground">@color/starlight_card</item>
+        <item name="android:windowBackground">@drawable/menu_background</item>
+        <item name="android:textColorPrimary">@color/primary_text</item>
+        <item name="android:textColorSecondary">@color/secondary_text</item>
+        <item name="editTextStyle">@style/StarlightEditText</item>
+        <item name="buttonBarPositiveButtonStyle">@style/StarlightDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/StarlightDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/StarlightDialogButton</item>
+    </style>
+    <style name="StarlightDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">@color/starlight_accent</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="StarlightPreferences" parent="PreferenceThemeOverlay.v14.Material">
+        <item name="preferenceCategoryStyle">@style/StarlightPreferenceCategory</item>
+    </style>
+    <style name="StarlightPreferenceCategory" parent="Preference.Category.Material">
+        <item name="android:textColor">@color/starlight_accent</item>
+    </style>
+</resources>

@@ -54,11 +54,15 @@
             />
     </PreferenceCategory>
 
-    <SwitchPreference
-        android:title="@string/preference_force_english_title"
-        android:key="force_english"
-        android:summary="@string/preference_force_english_description"
-        />
+    <ListPreference android:key="starlight_language" android:title="@string/starlight_language"
+        android:entries="@array/starlight_language_names" android:entryValues="@array/starlight_language_values"
+        app:useSimpleSummaryProvider="true"/>
+    <PreferenceCategory android:title="@string/starlight_updates">
+        <SwitchPreference android:key="starlight_auto_update" android:defaultValue="true"
+            android:title="@string/starlight_update_auto" android:summary="@string/starlight_update_auto_summary"/>
+        <Preference android:key="starlight_update" android:title="@string/starlight_update_check"
+            android:summary="@string/starlight_update_description"/>
+    </PreferenceCategory>
 
     <Preference
         android:title="@string/preference_ask_for_notification_title"

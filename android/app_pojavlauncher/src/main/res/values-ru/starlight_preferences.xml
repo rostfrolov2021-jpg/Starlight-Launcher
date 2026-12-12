@@ -1,0 +1,21 @@
+<resources>
+    <string name="starlight_language">Язык</string>
+    <string name="starlight_system_language">Как в системе</string>
+    <string name="starlight_updates">Обновления Starlight</string>
+    <string name="starlight_update_auto">Проверять при запуске</string>
+    <string name="starlight_update_auto_summary">Сообщать о новых Android-версиях. APK скачивается только по вашему нажатию.</string>
+    <string name="starlight_update_check">Проверить обновления</string>
+    <string name="starlight_update_description">Предварительные Android-версии для ARM64</string>
+    <string name="starlight_update_checking">Проверяю обновления…</string>
+    <string name="starlight_update_cancel_hint">Нажмите, чтобы отменить</string>
+    <string name="starlight_update_available">Доступно обновление</string>
+    <string name="starlight_update_install">Установить скачанное обновление</string>
+    <string name="starlight_update_current">Установлена последняя совместимая Android-версия</string>
+    <string name="starlight_update_retry">Повторить проверку</string>
+    <string name="starlight_update_error">Не удалось завершить обновление. Проверьте соединение и свободное место, затем повторите. Подробности — в журнале приложения.</string>
+    <string name="starlight_update_download">Скачать APK</string>
+    <string name="starlight_update_progress">Загрузка… %1$d%%</string>
+    <string name="starlight_update_size">Размер: %1$d МБ. Android запросит подтверждение установки. Профили и настройки сохранятся.</string>
+    <string name="starlight_update_permission">Разрешите Starlight устанавливать обновления, затем вернитесь сюда и нажмите «Установить скачанное обновление».</string>
+    <string name="starlight_update_notice">В настройках доступно обновление Starlight.</string>
+</resources>

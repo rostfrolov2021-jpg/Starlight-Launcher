@@ -25,12 +25,18 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         view.setBackgroundColor(getResources().getColor(R.color.background_app));
         super.onViewCreated(view, savedInstanceState);
+        tintIcons(getPreferenceScreen());
+        net.kdt.pojavlaunch.updates.UpdatePreferences.bind(this);
     }
 
     @Override
     public void onCreatePreferences(Bundle b, String str) {
         addPreferencesFromResource(R.xml.pref_main);
         setupNotificationRequestPreference();
+        androidx.preference.ListPreference language = requirePreference("starlight_language", androidx.preference.ListPreference.class);
+        if (language.getValue() == null) {
+            language.setValue(getPreferenceManager().getSharedPreferences().getBoolean("force_english", false) ? "en" : "system");
+        }
     }
 
     private void setupNotificationRequestPreference() {
@@ -65,6 +71,22 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     @Override
     public void onSharedPreferenceChanged(SharedPreferences p, String s) {
         LauncherPreferences.loadPreferences(getContext());
+        if (net.kdt.pojavlaunch.utils.LocaleUtils.LANGUAGE_KEY.equals(s) && isAdded())
+            requireActivity().recreate();
+    }
+
+    private void tintIcons(androidx.preference.PreferenceGroup group) {
+        if (group == null) return;
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference preference = group.getPreference(i);
+            if (preference.getIcon() != null) {
+                android.graphics.drawable.Drawable icon = preference.getIcon().mutate();
+                icon.setTint(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.starlight_accent));
+                preference.setIcon(icon);
+            }
+            if (preference instanceof androidx.preference.PreferenceGroup)
+                tintIcons((androidx.preference.PreferenceGroup)preference);
+        }
     }
 
     protected Preference requirePreference(CharSequence key) {

@@ -1,50 +1,33 @@
 package net.kdt.pojavlaunch.utils;
 
-
-import static net.kdt.pojavlaunch.prefs.LauncherPreferences.DEFAULT_PREF;
-import static net.kdt.pojavlaunch.prefs.LauncherPreferences.PREF_FORCE_ENGLISH;
-
-import android.content.*;
-import android.content.res.*;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.Build;
 import android.os.LocaleList;
+import androidx.preference.PreferenceManager;
+import java.util.Locale;
 
-import androidx.preference.*;
-import java.util.*;
-
+/** Applies the saved UI language without changing the device configuration. */
 public class LocaleUtils extends ContextWrapper {
-
-    public LocaleUtils(Context base) {
-        super(base);
-    }
+    public static final String LANGUAGE_KEY = "starlight_language";
+    public LocaleUtils(Context base) { super(base); }
 
     public static ContextWrapper setLocale(Context context) {
-        if (DEFAULT_PREF == null) {
-            DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(context);
-            // Too early to initialize all prefs here, as this is called by PojavApplication
-            // before storage checks are done and before the storage paths are initialized.
-            // So only initialize PREF_FORCE_ENGLISH for the check below.
-            PREF_FORCE_ENGLISH = DEFAULT_PREF.getBoolean("force_english", false);
-        }
-
-        if(PREF_FORCE_ENGLISH){
-            Resources resources = context.getResources();
-            Configuration configuration = resources.getConfiguration();
-
-            configuration.setLocale(Locale.ENGLISH);
-            Locale.setDefault(Locale.ENGLISH);
-            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N){
-                LocaleList localeList = new LocaleList(Locale.ENGLISH);
-                LocaleList.setDefault(localeList);
-                configuration.setLocales(localeList);
-            }
-
-            resources.updateConfiguration(configuration, resources.getDisplayMetrics());
-            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1){
-                context = context.createConfigurationContext(configuration);
-            }
-        }
-
-        return new LocaleUtils(context);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        // Preserve the old force-English preference on first upgrade.
+        String choice = prefs.getString(LANGUAGE_KEY, prefs.getBoolean("force_english", false) ? "en" : "system");
+        Configuration system = Resources.getSystem().getConfiguration();
+        Locale locale = "ru".equals(choice) ? new Locale("ru")
+                : "en".equals(choice) ? Locale.ENGLISH
+                : Build.VERSION.SDK_INT >= 24 ? system.getLocales().get(0) : system.locale;
+        Configuration config = new Configuration(context.getResources().getConfiguration());
+        config.setLocale(locale);
+        config.setLayoutDirection(locale);
+        if (Build.VERSION.SDK_INT >= 24) config.setLocales(new LocaleList(locale));
+        Locale.setDefault(locale);
+        return new LocaleUtils(context.createConfigurationContext(config));
     }
 }
