@@ -22,7 +22,10 @@ $remoteHead = Invoke-Gh @('api', "repos/$Repository/commits/main", '--jq', '.sha
 if ($remoteHead.Trim() -ne $head.Trim()) { throw 'Push the current commit to main before publishing.' }
 & $gh release view "v$version" --repo $Repository *> $null
 if ($LASTEXITCODE -eq 0) { throw "Release v$version already exists. Use a new version; published packages are immutable." }
-if (-not $SkipBuild) { & ./build.ps1 -Installer }
+if (-not $SkipBuild) {
+    & ./build.ps1 -Installer
+    & ./scripts/test-language-ui.ps1
+}
 $installer = "artifacts/installer/Starlight-Setup-$version-win-x64.exe"
 if (-not (Test-Path $installer)) { throw 'Installer is missing. Build with -Installer first.' }
 $output = "artifacts/github-releases/v$version"

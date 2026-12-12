@@ -18,14 +18,14 @@ public sealed partial class MainViewModel
     private SocialUser? selectedSearchUser;
     public SocialUser? SelectedSearchUser { get => selectedSearchUser; set { this.RaiseAndSetIfChanged(ref selectedSearchUser, value); } }
     public AsyncCommand AddSearchFriend { get; private set; } = null!;
-    private string friendSearchStatus = "Поиск по первым трём буквам имени.";
-    public string FriendSearchStatus { get => friendSearchStatus; set => this.RaiseAndSetIfChanged(ref friendSearchStatus, value); }
-    private string friendActionStatus = "Добавляйте друзей по имени аккаунта Starlight или ID.";
-    public string FriendActionStatus { get => friendActionStatus; set => this.RaiseAndSetIfChanged(ref friendActionStatus, value); }
-    public string SocialIdentity => social.Session is { } session ? $"{session.Name} · ID {session.Id}" : "Войдите в аккаунт Starlight";
+    private string friendSearchStatus = UiText.T("Поиск по первым трём буквам имени.");
+    public string FriendSearchStatus { get => UiText.T(friendSearchStatus); set => this.RaiseAndSetIfChanged(ref friendSearchStatus, value); }
+    private string friendActionStatus = UiText.T("Добавляйте друзей по имени аккаунта Starlight или ID.");
+    public string FriendActionStatus { get => UiText.T(friendActionStatus); set => this.RaiseAndSetIfChanged(ref friendActionStatus, value); }
+    public string SocialIdentity => social.Session is { } session ? $"{session.Name} · ID {session.Id}" : UiText.T("Войдите в аккаунт Starlight");
     public string SocialScope => (social.BaseUri ?? (Uri.TryCreate(SocialUrl, UriKind.Absolute, out var configured) ? configured : null)) is { } uri ? uri.IsLoopback
-        ? "Локальный режим: аккаунты доступны только этому компьютеру. Для друзей на разных компьютерах нужен общий сервис друзей."
-        : "Сервис друзей: " + uri.GetLeftPart(UriPartial.Authority) : "У вас с другом должен быть один и тот же сервис друзей.";
+        ? UiText.T("Локальный режим: аккаунты доступны только этому компьютеру. Для друзей на разных компьютерах нужен общий сервис друзей.")
+        : UiText.T("Сервис друзей: ") + uri.GetLeftPart(UriPartial.Authority) : UiText.T("У вас с другом должен быть один и тот же сервис друзей.");
     public AsyncCommand CopySocialId { get; private set; } = null!;
     public AsyncCommand ConnectOfficialSocial { get; private set; } = null!;
     private void InitializeSocialPanel()
@@ -34,32 +34,32 @@ public sealed partial class MainViewModel
         ConnectOfficialSocial = Command(async ct => { await DiscoverOfficialSocialAsync(true, ct); });
         friendSearchTimer.Tick += (_, _) => { friendSearchTimer.Stop(); _ = SearchFriendsSafelyAsync(); };
         AddSearchFriend = SocialCommand(async ct => {
-            var user = SelectedSearchUser ?? throw new InvalidOperationException("Выберите пользователя в результатах поиска.");
+            var user = SelectedSearchUser ?? throw new InvalidOperationException(UiText.T("Выберите пользователя в результатах поиска."));
             await social.RequestFriendAsync(user.Id, ct); await LoadFriendsAsync(ct);
-            FriendActionStatus = "Заявка отправлена: " + user.Name;
+            FriendActionStatus = UiText.T("Заявка отправлена: ") + user.Name;
         });
-        CopySocialId = SocialCommand(async _ => { var id = social.Session?.Id ?? throw new InvalidOperationException("Сначала войдите в аккаунт Starlight."); if (CopyText != null) await CopyText(id); FriendActionStatus = "Ваш ID скопирован."; });
+        CopySocialId = SocialCommand(async _ => { var id = social.Session?.Id ?? throw new InvalidOperationException(UiText.T("Сначала войдите в аккаунт Starlight.")); if (CopyText != null) await CopyText(id); FriendActionStatus = UiText.T("Ваш ID скопирован."); });
         friendsTimer.Tick += (_, _) => { if (!disposed && social.Connected && friendsGate.CurrentCount > 0) _ = RefreshFriendsSafelyAsync(); };
         friendsTimer.Start();
     }
     private async Task DiscoverOfficialSocialAsync(bool requested, CancellationToken ct)
     {
-        if (social.Connected) { if (requested) FriendActionStatus = "Сначала перезапустите лаунчер, чтобы сменить сервис аккаунта."; return; }
+        if (social.Connected) { if (requested) FriendActionStatus = UiText.T("Сначала перезапустите лаунчер, чтобы сменить сервис аккаунта."); return; }
         if (!requested && !SocialDiscovery.IsLocal(SocialUrl)) return;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5));
             var endpoint = await SocialDiscovery.ResolveAsync(http, timeout.Token);
-            if (endpoint == null) { if (requested) FriendActionStatus = "Общий сервис ещё не опубликован владельцем. Сейчас доступен локальный режим."; return; }
+            if (endpoint == null) { if (requested) FriendActionStatus = UiText.T("Общий сервис ещё не опубликован владельцем. Сейчас доступен локальный режим."); return; }
             // Keep the shared address even when the host is temporarily down; never create a second local account silently.
             SocialUrl = endpoint.AbsoluteUri; linkedService = SocialUrl;
             this.RaisePropertyChanged(nameof(SocialUrl)); this.RaisePropertyChanged(nameof(SocialScope));
-            FriendActionStatus = "Выбран общий сервис друзей. Войдите или зарегистрируйтесь в нём. Локальные аккаунты остаются на этом ПК.";
+            FriendActionStatus = UiText.T("Выбран общий сервис друзей. Войдите или зарегистрируйтесь в нём. Локальные аккаунты остаются на этом ПК.");
             await SaveSettingsAsync(ct);
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
-            if (requested) FriendActionStatus = "Не удалось получить адрес общего сервиса: " + SocialClient.FriendlyError(e);
+            if (requested) FriendActionStatus = UiText.T("Не удалось получить адрес общего сервиса: ") + SocialClient.FriendlyError(e);
         }
     }
     private async Task SearchFriendsSafelyAsync()
@@ -71,12 +71,12 @@ public sealed partial class MainViewModel
             try
             {
                 if (disposed || query != FriendName.Trim()) return;
-                if (!social.Connected) { FriendSearchStatus = "Войдите в Starlight, чтобы искать друзей."; return; }
-                FriendSearchStatus = "Поиск…";
+                if (!social.Connected) { FriendSearchStatus = UiText.T("Войдите в Starlight, чтобы искать друзей."); return; }
+                FriendSearchStatus = UiText.T("Поиск…");
                 var found = await social.SearchUsersAsync(query, lifetime.Token);
                 if (query != FriendName.Trim()) return;
                 FriendSearchResults.Clear(); foreach (var user in found) FriendSearchResults.Add(user);
-                FriendSearchStatus = found.Length > 0 ? "Выберите пользователя и отправьте заявку." : "Совпадений нет в этом сервисе друзей.";
+                FriendSearchStatus = found.Length > 0 ? UiText.T("Выберите пользователя и отправьте заявку.") : UiText.T("Совпадений нет в этом сервисе друзей.");
             }
             finally { friendSearchGate.Release(); }
         }

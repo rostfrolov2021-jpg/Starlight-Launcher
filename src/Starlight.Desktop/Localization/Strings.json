@@ -1,0 +1,1210 @@
+{
+  "Text000": {
+    "ru": "\n\nДрузья смогут скачать перечисленные файлы и подключиться к запущенному серверу. Проверьте, что конфигурации не содержат личных ключей и что вы можете распространять эти файлы. Миры и плагины сервера не передаются.\n\n",
+    "en": "\n\nFriends will be able to download the listed files and connect to the running server. Check that configurations contain no private keys and that you can distribute these files. Server worlds and plugins are not shared.\n\n"
+  },
+  "Text001": {
+    "ru": ". Аккаунт сохранён.",
+    "en": ". Account saved."
+  },
+  "Text002": {
+    "ru": ". Сохраните аккаунт в защищённом хранилище ниже.",
+    "en": ". Save the account in the secure vault below."
+  },
+  "Text003": {
+    "ru": "Application (client) ID из регистрации приложения",
+    "en": "Application (client) ID from your app registration"
+  },
+  "Text004": {
+    "ru": "Arclight — гибрид модов и Bukkit-плагинов. Выбирается опубликованный Forge/NeoForge/Fabric-вариант для этой версии; новые ветки могут быть экспериментальными.",
+    "en": "Arclight combines mods and Bukkit plugins. The published Forge/NeoForge/Fabric variant for this version is selected; newer branches may be experimental."
+  },
+  "Text005": {
+    "ru": "Fabric — Java-моды. Плагины Spigot не поддерживаются.",
+    "en": "Fabric supports Java mods. Spigot plugins are not supported."
+  },
+  "Text006": {
+    "ru": "Forge для Java-модов. Клиенту нужны совместимые версия Forge и набор модов.",
+    "en": "Forge for Java mods. The client needs a compatible Forge version and mod set."
+  },
+  "Text007": {
+    "ru": "JAR-файлы из папки появляются автоматически.",
+    "en": "JAR files in the folder appear automatically."
+  },
+  "Text008": {
+    "ru": "Minecraft {0}  /  {1}  /  {2} МБ",
+    "en": "Minecraft {0}  /  {1}  /  {2} MB"
+  },
+  "Text009": {
+    "ru": "Minecraft, локальный сервер и диагностика запуска.",
+    "en": "Minecraft, local server and launch diagnostics."
+  },
+  "Text010": {
+    "ru": "Modrinth (.mrpack) или CurseForge (.zip)",
+    "en": "Modrinth (.mrpack) or CurseForge (.zip)"
+  },
+  "Text011": {
+    "ru": "Modrinth работает сразу. Для CurseForge привяжите API с ключом владельца в настройках.",
+    "en": "Modrinth works immediately. For CurseForge, link an API with the owner's key in Settings."
+  },
+  "Text012": {
+    "ru": "Nukkit — Bedrock Edition, порт UDP 19132. Java-клиент к нему не подключается. Загружается текущая сборка Nukkit.",
+    "en": "Nukkit runs Bedrock Edition on UDP port 19132. Java clients cannot connect. The current Nukkit build will be downloaded."
+  },
+  "Text013": {
+    "ru": "Paper — плагины Bukkit/Spigot. Для API укажите контактный URL в настройках.",
+    "en": "Paper supports Bukkit/Spigot plugins. Set a contact URL in Settings for its API."
+  },
+  "Text014": {
+    "ru": "Spigot собирается официальным BuildTools. Загрузится JDK; сборка может занять несколько минут и требует Git.",
+    "en": "Spigot is built using official BuildTools. A JDK will be downloaded; building may take several minutes and requires Git."
+  },
+  "Text015": {
+    "ru": "UDP-ПОРТ СЕРВЕРА ГОЛОСОВОЙ СВЯЗИ",
+    "en": "VOICE SERVER UDP PORT"
+  },
+  "Text016": {
+    "ru": "Youer — гибрид NeoForge и Paper/Purpur API. Попробуйте Minecraft 1.21.1. Не все сочетания модов и плагинов совместимы.",
+    "en": "Youer combines NeoForge and Paper/Purpur APIs. Try Minecraft 1.21.1. Not all combinations of mods and plugins are compatible."
+  },
+  "Text017": {
+    "ru": "https://github.com/владелец/репозиторий/releases/latest/download/latest.json",
+    "en": "https://github.com/owner/repository/releases/latest/download/latest.json"
+  },
+  "Text018": {
+    "ru": "https://ваш-сайт.example",
+    "en": "https://your-site.example"
+  },
+  "Text019": {
+    "ru": "{0} предлагает «{1}»\nMinecraft {2} · {3} {4}\n{5} файлов · {6:F1} МБ\n\nСборка загрузится в отдельную папку и запустится с нужной версией игры. Моды и скрипты выполняют код на компьютере — продолжайте только если доверяете другу и сборке.",
+    "en": "{0} is sharing “{1}”\nMinecraft {2} · {3} {4}\n{5} files · {6:F1} MB\n\nThe modpack will download to its own folder and launch with the required game version. Mods and scripts run code on your computer — continue only if you trust your friend and the modpack."
+  },
+  "Text020": {
+    "ru": "{0}–{1} из {2:N0}",
+    "en": "{0}–{1} of {2:N0}"
+  },
+  "Text021": {
+    "ru": "АКТИВНЫЙ ПРОФИЛЬ",
+    "en": "ACTIVE PROFILE"
+  },
+  "Text022": {
+    "ru": "Аккаунт Starlight: имя из 3–24 латинских букв, цифр или _. При регистрации пароль — от 12 символов.",
+    "en": "Starlight account: 3–24 Latin letters, digits or _. Registration requires a password of at least 12 characters."
+  },
+  "Text023": {
+    "ru": "Аккаунты",
+    "en": "Accounts"
+  },
+  "Text024": {
+    "ru": "Архив удалённых серверов",
+    "en": "Archived servers"
+  },
+  "Text025": {
+    "ru": "Библиотека",
+    "en": "Library"
+  },
+  "Text026": {
+    "ru": "Будут загружены указанные автором моды и скопированы настройки. Каждая сборка получает отдельную папку. Для CurseForge нужен API-ключ на сервисе или в настройках.",
+    "en": "The author's mods will be downloaded and settings copied. Each modpack has its own folder. CurseForge requires an API key on the service or in Settings."
+  },
+  "Text027": {
+    "ru": "В группу",
+    "en": "To group"
+  },
+  "Text028": {
+    "ru": "В локальной сети: ",
+    "en": "On your local network: "
+  },
+  "Text029": {
+    "ru": "ВЕРСИЯ MINECRAFT",
+    "en": "MINECRAFT VERSION"
+  },
+  "Text030": {
+    "ru": "Ваш ID скопирован.",
+    "en": "Your ID has been copied."
+  },
+  "Text031": {
+    "ru": "Ваши аккаунты",
+    "en": "Your accounts"
+  },
+  "Text032": {
+    "ru": "Версии сборки",
+    "en": "Modpack versions"
+  },
+  "Text033": {
+    "ru": "Версия Minecraft (Java)",
+    "en": "Minecraft version (Java)"
+  },
+  "Text034": {
+    "ru": "Версия загрузчика: автоматически",
+    "en": "Loader version: automatic"
+  },
+  "Text035": {
+    "ru": "Вкл. / выкл.",
+    "en": "Enable / disable"
+  },
+  "Text036": {
+    "ru": "Войдите в Starlight, чтобы искать друзей.",
+    "en": "Sign in to Starlight to find friends."
+  },
+  "Text037": {
+    "ru": "Войдите в аккаунт Starlight",
+    "en": "Sign in to Starlight"
+  },
+  "Text038": {
+    "ru": "Войдите на официальной странице Microsoft по одноразовому коду. Нужна лицензия Minecraft Java.",
+    "en": "Sign in on Microsoft's official page using a one-time code. A Minecraft Java license is required."
+  },
+  "Text039": {
+    "ru": "Войти",
+    "en": "Sign in"
+  },
+  "Text040": {
+    "ru": "Все",
+    "en": "All"
+  },
+  "Text041": {
+    "ru": "Вход выполнен: ",
+    "en": "Signed in: "
+  },
+  "Text042": {
+    "ru": "Вход выполнен: {0} · ID {1}",
+    "en": "Signed in: {0} · ID {1}"
+  },
+  "Text043": {
+    "ru": "Вход не завершён. Причина указана в строке состояния; можно получить новый код.",
+    "en": "Sign-in was not completed. See the status bar for details; you can request a new code."
+  },
+  "Text044": {
+    "ru": "Вход только по белому списку",
+    "en": "Whitelist only"
+  },
+  "Text045": {
+    "ru": "Входящий вызов от ",
+    "en": "Incoming call from "
+  },
+  "Text046": {
+    "ru": "Выберите входящую заявку.",
+    "en": "Select an incoming friend request."
+  },
+  "Text047": {
+    "ru": "Выберите группу.",
+    "en": "Select a group."
+  },
+  "Text048": {
+    "ru": "Выберите друга.",
+    "en": "Select a friend."
+  },
+  "Text049": {
+    "ru": "Выберите источник и нажмите «Поиск».",
+    "en": "Choose a source and click Search."
+  },
+  "Text050": {
+    "ru": "Выберите клиентскую сборку с версией Minecraft ",
+    "en": "Select a client instance with Minecraft version "
+  },
+  "Text051": {
+    "ru": "Выберите мод.",
+    "en": "Select a mod."
+  },
+  "Text052": {
+    "ru": "Выберите пользователя в результатах поиска.",
+    "en": "Select a user in search results."
+  },
+  "Text053": {
+    "ru": "Выберите пользователя и отправьте заявку.",
+    "en": "Select a user and send a request."
+  },
+  "Text054": {
+    "ru": "Выберите сборку в списке.",
+    "en": "Select an instance in the list."
+  },
+  "Text055": {
+    "ru": "Выберите сборку для запуска или добавьте новую.",
+    "en": "Select an instance to launch or add a new one."
+  },
+  "Text056": {
+    "ru": "Выберите сборку.",
+    "en": "Select an instance."
+  },
+  "Text057": {
+    "ru": "Выберите сервер для удаления.",
+    "en": "Select a server to delete."
+  },
+  "Text058": {
+    "ru": "Выберите сервер.",
+    "en": "Select a server."
+  },
+  "Text059": {
+    "ru": "Выберите сервер. После запуска здесь появится его вывод.",
+    "en": "Select a server. Its output will appear here after launch."
+  },
+  "Text060": {
+    "ru": "Выбран общий сервис друзей. Войдите или зарегистрируйтесь в нём. Локальные аккаунты остаются на этом ПК.",
+    "en": "The shared friend service is selected. Sign in or register there. Local accounts remain on this PC."
+  },
+  "Text061": {
+    "ru": "Выбрать архив и импортировать",
+    "en": "Choose archive and import"
+  },
+  "Text062": {
+    "ru": "Выдать OP",
+    "en": "Grant OP"
+  },
+  "Text063": {
+    "ru": "Вызов завершён",
+    "en": "Call ended"
+  },
+  "Text064": {
+    "ru": "Голосовой вызов не активен",
+    "en": "No active voice call"
+  },
+  "Text065": {
+    "ru": "Готов к подключению",
+    "en": "Ready to connect"
+  },
+  "Text066": {
+    "ru": "Готовая сборка из каталога, архив с компьютера или чистая игра.",
+    "en": "A modpack from the catalog, an archive from your computer, or a fresh game."
+  },
+  "Text067": {
+    "ru": "Готово",
+    "en": "Done"
+  },
+  "Text068": {
+    "ru": "Громкость",
+    "en": "Volume"
+  },
+  "Text069": {
+    "ru": "Группа со всеми друзьями",
+    "en": "Group with all friends"
+  },
+  "Text070": {
+    "ru": "Далее",
+    "en": "Next"
+  },
+  "Text071": {
+    "ru": "Для друзей в одной сети включите сетевой доступ на вкладке «Настройки», сохраните и перезапустите сервер. Используйте адрес этого компьютера в локальной сети.",
+    "en": "For friends on the same network, enable network access in Settings, save and restart the server. Use this computer's local network address."
+  },
+  "Text072": {
+    "ru": "Для одиночной игры и серверов без проверки лицензии.",
+    "en": "For singleplayer and servers without license verification."
+  },
+  "Text073": {
+    "ru": "Для подключения через интернет: внешний IP + порт, разрешение входящих соединений в брандмауэре и перенаправление порта на роутере. Java использует TCP, Nukkit — UDP. При CGNAT нужен публичный IP или туннель.",
+    "en": "Internet connections require an external IP and port, an inbound firewall rule and router port forwarding. Java uses TCP; Nukkit uses UDP. With CGNAT, a public IP or tunnel is required."
+  },
+  "Text074": {
+    "ru": "Для этого сервера выберите клиентскую сборку ",
+    "en": "For this server, select the client instance "
+  },
+  "Text075": {
+    "ru": "Добавить выбранного",
+    "en": "Add selected"
+  },
+  "Text076": {
+    "ru": "Добавить сборку",
+    "en": "Add instance"
+  },
+  "Text077": {
+    "ru": "Добавляйте друзей по имени аккаунта Starlight или ID.",
+    "en": "Add friends by their Starlight account name or ID."
+  },
+  "Text078": {
+    "ru": "Добавьте и выберите аккаунт.",
+    "en": "Add and select an account."
+  },
+  "Text079": {
+    "ru": "Добро пожаловать в Starlight",
+    "en": "Welcome to Starlight"
+  },
+  "Text080": {
+    "ru": "Дождитесь текущей операции или отмените её.",
+    "en": "Wait for the current operation or cancel it."
+  },
+  "Text081": {
+    "ru": "Дополнительно",
+    "en": "Advanced"
+  },
+  "Text082": {
+    "ru": "Дополнительных файлов нет.",
+    "en": "No additional files."
+  },
+  "Text083": {
+    "ru": "Доступна версия ",
+    "en": "Version available: "
+  },
+  "Text084": {
+    "ru": "Доступно обновление",
+    "en": "Update available"
+  },
+  "Text085": {
+    "ru": "Друг добавлен. Теперь можно общаться.",
+    "en": "Friend added. You can now chat."
+  },
+  "Text086": {
+    "ru": "Друг или заявка удалены.",
+    "en": "Friend or request removed."
+  },
+  "Text087": {
+    "ru": "Друг не публикует сервер.",
+    "en": "This friend is not sharing a server."
+  },
+  "Text088": {
+    "ru": "Друзья",
+    "en": "Friends"
+  },
+  "Text089": {
+    "ru": "Друзья и чат",
+    "en": "Friends and chat"
+  },
+  "Text090": {
+    "ru": "Есть новая заявка в друзья. Выберите её и нажмите «Принять».",
+    "en": "You have a new friend request. Select it and click Accept."
+  },
+  "Text091": {
+    "ru": "ЗАГРУЗЧИК",
+    "en": "LOADER"
+  },
+  "Text092": {
+    "ru": "Завершить",
+    "en": "End call"
+  },
+  "Text093": {
+    "ru": "Загрузчик",
+    "en": "Loader"
+  },
+  "Text094": {
+    "ru": "Закрыть приглашение",
+    "en": "Close invitation"
+  },
+  "Text095": {
+    "ru": "Запускается… дождитесь «Готов к подключению»",
+    "en": "Starting… wait for Ready to connect"
+  },
+  "Text096": {
+    "ru": "Запустите выбранный сервер из Starlight. Консоль управляет процессом, запущенным этим лаунчером.",
+    "en": "Start the selected server from Starlight. The console controls the process started by this launcher."
+  },
+  "Text097": {
+    "ru": "Запустить",
+    "en": "Start"
+  },
+  "Text098": {
+    "ru": "Запустить локальный сервис",
+    "en": "Start local service"
+  },
+  "Text099": {
+    "ru": "Защищённое хранилище",
+    "en": "Secure vault"
+  },
+  "Text100": {
+    "ru": "Заявка отправлена. Друг увидит её после входа в этот же сервис.",
+    "en": "Request sent. Your friend will see it after signing in to the same service."
+  },
+  "Text101": {
+    "ru": "Заявка отправлена: ",
+    "en": "Request sent: "
+  },
+  "Text102": {
+    "ru": "Звук выкл.",
+    "en": "Mute audio"
+  },
+  "Text103": {
+    "ru": "Здесь появятся сообщения Minecraft и локального сервера.",
+    "en": "Minecraft and local server messages will appear here."
+  },
+  "Text104": {
+    "ru": "ИКОНКА",
+    "en": "ICON"
+  },
+  "Text105": {
+    "ru": "Игра открыта друзьям · ",
+    "en": "Game shared with friends · "
+  },
+  "Text106": {
+    "ru": "Игроки",
+    "en": "Players"
+  },
+  "Text107": {
+    "ru": "Изменения применяются после остановки и повторного запуска сервера.",
+    "en": "Changes apply after stopping and restarting the server."
+  },
+  "Text108": {
+    "ru": "Импорт сборки",
+    "en": "Import modpack"
+  },
+  "Text109": {
+    "ru": "Импорт файла",
+    "en": "Import file"
+  },
+  "Text110": {
+    "ru": "Имя Starlight",
+    "en": "Starlight name"
+  },
+  "Text111": {
+    "ru": "Имя или Starlight ID",
+    "en": "Name or Starlight ID"
+  },
+  "Text112": {
+    "ru": "Источник обновлений",
+    "en": "Update source"
+  },
+  "Text113": {
+    "ru": "КОНТАКТНЫЙ URL ДЛЯ API (PAPER / MODRINTH)",
+    "en": "API CONTACT URL (PAPER / MODRINTH)"
+  },
+  "Text114": {
+    "ru": "Как зарегистрировать приложение Microsoft",
+    "en": "How to register a Microsoft application"
+  },
+  "Text115": {
+    "ru": "Каталог модов",
+    "en": "Mod catalog"
+  },
+  "Text116": {
+    "ru": "Каталоги",
+    "en": "Folders"
+  },
+  "Text117": {
+    "ru": "Клиентская сборка для друзей",
+    "en": "Client instance for friends"
+  },
+  "Text118": {
+    "ru": "Ключ разработчика CurseForge",
+    "en": "CurseForge developer key"
+  },
+  "Text119": {
+    "ru": "Команда: help, list, time set day…",
+    "en": "Command: help, list, time set day…"
+  },
+  "Text120": {
+    "ru": "Команды выполняются от имени сервера. Начальный / необязателен. Для консоли запускайте сервер кнопкой слева.",
+    "en": "Commands run as the server. The initial / is optional. Start the server with the button on the left to use the console."
+  },
+  "Text121": {
+    "ru": "Консоль",
+    "en": "Console"
+  },
+  "Text122": {
+    "ru": "ЛАУНЧЕР",
+    "en": "LAUNCHER"
+  },
+  "Text123": {
+    "ru": "Лента пока недоступна: ",
+    "en": "Feed currently unavailable: "
+  },
+  "Text124": {
+    "ru": "Локальный профиль",
+    "en": "Local profile"
+  },
+  "Text125": {
+    "ru": "Локальный режим: аккаунты доступны только этому компьютеру. Для друзей на разных компьютерах нужен общий сервис друзей.",
+    "en": "Local mode: accounts are available only on this computer. Friends on different computers need a shared friend service."
+  },
+  "Text126": {
+    "ru": "Локальный сервис доступен в собранном выпуске лаунчера.",
+    "en": "The local service is available in the packaged launcher release."
+  },
+  "Text127": {
+    "ru": "Локальный сервис остановлен.",
+    "en": "Local service stopped."
+  },
+  "Text128": {
+    "ru": "Локальный сервис работает на этом компьютере, пока открыт лаунчер. Для доступа друзей через интернет нужен публичный HTTPS-сервер.",
+    "en": "The local service runs on this computer while the launcher is open. Friends connecting over the internet need a public HTTPS server."
+  },
+  "Text129": {
+    "ru": "Любая версия Minecraft",
+    "en": "Any Minecraft version"
+  },
+  "Text130": {
+    "ru": "Мест для игроков",
+    "en": "Player slots"
+  },
+  "Text131": {
+    "ru": "Микрофон выкл.",
+    "en": "Mute microphone"
+  },
+  "Text132": {
+    "ru": "Мир, плагины и настройки сохранятся в архиве. Удаление можно отменить кнопкой в списке серверов.",
+    "en": "The world, plugins and settings will be archived. You can undo deletion from the server list."
+  },
+  "Text133": {
+    "ru": "Моды",
+    "en": "Mods"
+  },
+  "Text134": {
+    "ru": "Моды клиента должны соответствовать серверу Forge/Fabric/гибриду. Nukkit принимает только Bedrock-клиенты.",
+    "en": "Client mods must match the Forge/Fabric/hybrid server. Nukkit accepts only Bedrock clients."
+  },
+  "Text135": {
+    "ru": "Мои сборки",
+    "en": "My instances"
+  },
+  "Text136": {
+    "ru": "Мой новый мир",
+    "en": "My new world"
+  },
+  "Text137": {
+    "ru": "Мой сервер",
+    "en": "My server"
+  },
+  "Text138": {
+    "ru": "На этом компьютере: 127.0.0.1:{0:0}",
+    "en": "On this computer: 127.0.0.1:{0:0}"
+  },
+  "Text139": {
+    "ru": "Нажмите «Версии» и выберите выпуск.",
+    "en": "Click Versions and choose a release."
+  },
+  "Text140": {
+    "ru": "Назад",
+    "en": "Back"
+  },
+  "Text141": {
+    "ru": "Название",
+    "en": "Name"
+  },
+  "Text142": {
+    "ru": "Название сборки",
+    "en": "Instance name"
+  },
+  "Text143": {
+    "ru": "Название сборки…",
+    "en": "Modpack name…"
+  },
+  "Text144": {
+    "ru": "Название: из архива",
+    "en": "Name: from archive"
+  },
+  "Text145": {
+    "ru": "Название: как у автора",
+    "en": "Name: as provided by author"
+  },
+  "Text146": {
+    "ru": "Настройки",
+    "en": "Settings"
+  },
+  "Text147": {
+    "ru": "Настройки меняются у остановленного сервера. Команды выполняются сразу.",
+    "en": "Settings can be changed while the server is stopped. Commands run immediately."
+  },
+  "Text148": {
+    "ru": "Настройки сохранены. Запустите сервер, чтобы применить их.",
+    "en": "Settings saved. Start the server to apply them."
+  },
+  "Text149": {
+    "ru": "Не подключено",
+    "en": "Not connected"
+  },
+  "Text150": {
+    "ru": "Не удалось получить адрес общего сервиса: ",
+    "en": "Could not get the shared service address: "
+  },
+  "Text151": {
+    "ru": "Не удалось проверить обновления. Проверку можно повторить вручную.",
+    "en": "Could not check for updates. You can try again manually."
+  },
+  "Text152": {
+    "ru": "Некорректная ссылка обновлений сервиса.",
+    "en": "Invalid service update URL."
+  },
+  "Text153": {
+    "ru": "Нет входящего вызова.",
+    "en": "No incoming call."
+  },
+  "Text154": {
+    "ru": "Нет удалённого сервера для восстановления.",
+    "en": "No deleted server to restore."
+  },
+  "Text155": {
+    "ru": "Ник игрока",
+    "en": "Player name"
+  },
+  "Text156": {
+    "ru": "Никнейм",
+    "en": "Nickname"
+  },
+  "Text157": {
+    "ru": "Новая сборка",
+    "en": "New instance"
+  },
+  "Text158": {
+    "ru": "Новые",
+    "en": "Newest"
+  },
+  "Text159": {
+    "ru": "Нужен Application (client) ID вашего приложения Microsoft Entra, не Directory (tenant) ID. Включите личные Microsoft accounts и Allow public client flows. После изменения нажмите «Сохранить настройки».",
+    "en": "Use your Microsoft Entra application's Application (client) ID, not Directory (tenant) ID. Enable personal Microsoft accounts and Allow public client flows. Click Save settings after changes."
+  },
+  "Text160": {
+    "ru": "Обновить версии",
+    "en": "Refresh versions"
+  },
+  "Text161": {
+    "ru": "Обновить и перезапустить",
+    "en": "Update and restart"
+  },
+  "Text162": {
+    "ru": "Обновить список",
+    "en": "Refresh list"
+  },
+  "Text163": {
+    "ru": "Обновление проверяется по цифровой подписи. Сборки, миры и аккаунты хранятся отдельно и сохраняются.",
+    "en": "The update is verified using a digital signature. Instances, worlds and accounts are stored separately and preserved."
+  },
+  "Text164": {
+    "ru": "Обновления",
+    "en": "Updates"
+  },
+  "Text165": {
+    "ru": "Обновления Starlight загружаются с GitHub Releases.",
+    "en": "Starlight updates are downloaded from GitHub Releases."
+  },
+  "Text166": {
+    "ru": "Обновлённые",
+    "en": "Recently updated"
+  },
+  "Text167": {
+    "ru": "Общий сервис друзей",
+    "en": "Shared friend service"
+  },
+  "Text168": {
+    "ru": "Общий сервис ещё не опубликован владельцем. Сейчас доступен локальный режим.",
+    "en": "The owner has not published a shared service yet. Local mode is currently available."
+  },
+  "Text169": {
+    "ru": "Операция отменена",
+    "en": "Operation cancelled"
+  },
+  "Text170": {
+    "ru": "Описание сервера",
+    "en": "Server description"
+  },
+  "Text171": {
+    "ru": "Остановите сервер перед сохранением, затем запустите снова. Команды whitelist add Ник и whitelist remove Ник управляют белым списком.",
+    "en": "Stop the server before saving, then start it again. Use whitelist add Name and whitelist remove Name to manage the whitelist."
+  },
+  "Text172": {
+    "ru": "Остановить",
+    "en": "Stop"
+  },
+  "Text173": {
+    "ru": "Остановить сервис",
+    "en": "Stop service"
+  },
+  "Text174": {
+    "ru": "Отдельные моды, настройки и миры.",
+    "en": "Separate mods, settings and worlds."
+  },
+  "Text175": {
+    "ru": "Откройте Microsoft и введите код. Он действует до {0:HH:mm}. Лаунчер дождётся подтверждения.",
+    "en": "Open Microsoft and enter the code. It expires at {0:HH:mm}. The launcher will wait for confirmation."
+  },
+  "Text176": {
+    "ru": "Открыть Microsoft",
+    "en": "Open Microsoft"
+  },
+  "Text177": {
+    "ru": "Открыть в браузере",
+    "en": "Open in browser"
+  },
+  "Text178": {
+    "ru": "Открыть игру друзьям?",
+    "en": "Share your game with friends?"
+  },
+  "Text179": {
+    "ru": "Открыть папку модов ↗",
+    "en": "Open mods folder ↗"
+  },
+  "Text180": {
+    "ru": "Открыть папку сборки",
+    "en": "Open instance folder"
+  },
+  "Text181": {
+    "ru": "Открыть папку сервера",
+    "en": "Open server folder"
+  },
+  "Text182": {
+    "ru": "Открыть папку ↗",
+    "en": "Open folder ↗"
+  },
+  "Text183": {
+    "ru": "Отмена",
+    "en": "Cancel"
+  },
+  "Text184": {
+    "ru": "Отменить удаление",
+    "en": "Undo deletion"
+  },
+  "Text185": {
+    "ru": "Отправить",
+    "en": "Send"
+  },
+  "Text186": {
+    "ru": "Отправить →",
+    "en": "Send →"
+  },
+  "Text187": {
+    "ru": "Официальные выпуски публикуются на GitHub. Для проверки обновлений локальный сервис не нужен.",
+    "en": "Official releases are published on GitHub. A local service is not required to check for updates."
+  },
+  "Text188": {
+    "ru": "Официальный сервер Minecraft Java без загрузчика модов.",
+    "en": "The official Minecraft Java server without a mod loader."
+  },
+  "Text189": {
+    "ru": "Ошибка проверки защиты: ",
+    "en": "Security verification failed: "
+  },
+  "Text190": {
+    "ru": "ПАМЯТЬ, МБ",
+    "en": "MEMORY, MB"
+  },
+  "Text191": {
+    "ru": "ПРОСТРАНСТВО",
+    "en": "WORKSPACE"
+  },
+  "Text192": {
+    "ru": "Память, МБ",
+    "en": "Memory, MB"
+  },
+  "Text193": {
+    "ru": "Папка сервиса",
+    "en": "Service folder"
+  },
+  "Text194": {
+    "ru": "Пароль",
+    "en": "Password"
+  },
+  "Text195": {
+    "ru": "Пароль хранилища",
+    "en": "Vault password"
+  },
+  "Text196": {
+    "ru": "Первый запуск загрузит игру и подходящую Java.",
+    "en": "The first launch downloads the game and a compatible Java runtime."
+  },
+  "Text197": {
+    "ru": "Перед обновлением остановите игровой сервер.",
+    "en": "Stop the game server before updating."
+  },
+  "Text198": {
+    "ru": "Переключайтесь между профилями в нижней части боковой панели.",
+    "en": "Switch profiles at the bottom of the sidebar."
+  },
+  "Text199": {
+    "ru": "Перечитать",
+    "en": "Reload"
+  },
+  "Text200": {
+    "ru": "Подготовка сборки для друзей…",
+    "en": "Preparing instance for friends…"
+  },
+  "Text201": {
+    "ru": "Подключаю аккаунт Starlight…",
+    "en": "Connecting Starlight account…"
+  },
+  "Text202": {
+    "ru": "Подключение",
+    "en": "Connection"
+  },
+  "Text203": {
+    "ru": "Подключение отменено",
+    "en": "Connection cancelled"
+  },
+  "Text204": {
+    "ru": "Подключения и данные вашего лаунчера.",
+    "en": "Your launcher's connections and data."
+  },
+  "Text205": {
+    "ru": "Подключено:",
+    "en": "Connected:"
+  },
+  "Text206": {
+    "ru": "Подключено: {0}\nMicrosoft: {1}. CurseForge: {2}.",
+    "en": "Connected: {0}\nMicrosoft: {1}. CurseForge: {2}."
+  },
+  "Text207": {
+    "ru": "Позвонить",
+    "en": "Call"
+  },
+  "Text208": {
+    "ru": "Поиск",
+    "en": "Search"
+  },
+  "Text209": {
+    "ru": "Поиск по первым трём буквам имени.",
+    "en": "Search by the first three letters of a name."
+  },
+  "Text210": {
+    "ru": "Поиск…",
+    "en": "Searching…"
+  },
+  "Text211": {
+    "ru": "Получите код и подтвердите вход на странице Microsoft.",
+    "en": "Get a code and confirm sign-in on Microsoft's page."
+  },
+  "Text212": {
+    "ru": "Получить код входа",
+    "en": "Get sign-in code"
+  },
+  "Text213": {
+    "ru": "Популярные",
+    "en": "Popular"
+  },
+  "Text214": {
+    "ru": "Порт",
+    "en": "Port"
+  },
+  "Text215": {
+    "ru": "При отключении проверки игрок может выбрать чужой ник. Для открытого сервера используйте проверку аккаунтов или отдельную систему авторизации.",
+    "en": "Without verification, a player can use someone else's name. For a public server, enable account verification or a separate authentication system."
+  },
+  "Text216": {
+    "ru": "Привязать API",
+    "en": "Link API"
+  },
+  "Text217": {
+    "ru": "Пригласить друзей",
+    "en": "Invite friends"
+  },
+  "Text218": {
+    "ru": "Приглашение закрыто",
+    "en": "Invitation closed"
+  },
+  "Text219": {
+    "ru": "Приглашения Starlight используют общий публичный сервис и не требуют прямого открытия игрового порта. Локальный сервис на 127.0.0.1 доступен только на вашем компьютере. Туннель Starlight поддерживает Java Edition.",
+    "en": "Starlight invitations use a shared public service and do not require exposing the game port directly. A local service at 127.0.0.1 is accessible only on your computer. The Starlight tunnel supports Java Edition."
+  },
+  "Text220": {
+    "ru": "Приглашения поддерживают Minecraft Java. Для Nukkit нужен Bedrock-клиент и прямой UDP-доступ.",
+    "en": "Invitations support Minecraft Java. Nukkit requires a Bedrock client and direct UDP access."
+  },
+  "Text221": {
+    "ru": "Принимаю Minecraft EULA",
+    "en": "I accept the Minecraft EULA"
+  },
+  "Text222": {
+    "ru": "Принять",
+    "en": "Accept"
+  },
+  "Text223": {
+    "ru": "Принять вызов",
+    "en": "Accept call"
+  },
+  "Text224": {
+    "ru": "Проверить обновления",
+    "en": "Check for updates"
+  },
+  "Text225": {
+    "ru": "Проверять аккаунты игроков (online-mode / Xbox)",
+    "en": "Verify player accounts (online-mode / Xbox)"
+  },
+  "Text226": {
+    "ru": "Проверять при запуске",
+    "en": "Check on startup"
+  },
+  "Text227": {
+    "ru": "Продолжить",
+    "en": "Continue"
+  },
+  "Text228": {
+    "ru": "Разблокировать",
+    "en": "Unlock"
+  },
+  "Text229": {
+    "ru": "Разрешить подключения по сети",
+    "en": "Allow network connections"
+  },
+  "Text230": {
+    "ru": "Регистрация",
+    "en": "Register"
+  },
+  "Text231": {
+    "ru": "СЕРВЕР STARLIGHT",
+    "en": "STARLIGHT SERVER"
+  },
+  "Text232": {
+    "ru": "Сборка друга",
+    "en": "Friend's modpack"
+  },
+  "Text233": {
+    "ru": "Сборка: ",
+    "en": "Instance: "
+  },
+  "Text234": {
+    "ru": "Сборки Minecraft",
+    "en": "Minecraft modpacks"
+  },
+  "Text235": {
+    "ru": "Сборки не найдены. Попробуйте убрать фильтры.",
+    "en": "No modpacks found. Try removing filters."
+  },
+  "Text236": {
+    "ru": "Сервер восстановлен вместе с миром и настройками.",
+    "en": "Server restored with its world and settings."
+  },
+  "Text237": {
+    "ru": "Сервер не выбран",
+    "en": "No server selected"
+  },
+  "Text238": {
+    "ru": "Сервер не запущен",
+    "en": "Server is not running"
+  },
+  "Text239": {
+    "ru": "Сервер остановлен",
+    "en": "Server stopped"
+  },
+  "Text240": {
+    "ru": "Сервер работает",
+    "en": "Server running"
+  },
+  "Text241": {
+    "ru": "Сервер удалён из списка. Мир и настройки сохранены в архиве. Удаление можно отменить.",
+    "en": "Server removed from the list. Its world and settings have been archived. You can undo deletion."
+  },
+  "Text242": {
+    "ru": "Сервер уже работает. Выберите его для команд или остановите перед запуском другого.",
+    "en": "A server is already running. Select it to run commands, or stop it before starting another."
+  },
+  "Text243": {
+    "ru": "Серверы",
+    "en": "Servers"
+  },
+  "Text244": {
+    "ru": "Сервис друзей: ",
+    "en": "Friend service: "
+  },
+  "Text245": {
+    "ru": "Сервис ещё не привязан. Modrinth доступен без него.",
+    "en": "No service linked yet. Modrinth is available without it."
+  },
+  "Text246": {
+    "ru": "Сервис недоступен: ",
+    "en": "Service unavailable: "
+  },
+  "Text247": {
+    "ru": "Скачать и создать",
+    "en": "Download and create"
+  },
+  "Text248": {
+    "ru": "Скопировать адрес",
+    "en": "Copy address"
+  },
+  "Text249": {
+    "ru": "Скопировать код",
+    "en": "Copy code"
+  },
+  "Text250": {
+    "ru": "Скопировать мой ID",
+    "en": "Copy my ID"
+  },
+  "Text251": {
+    "ru": "Сначала войдите в аккаунт Starlight.",
+    "en": "Sign in to Starlight first."
+  },
+  "Text252": {
+    "ru": "Сначала выберите игровой аккаунт.",
+    "en": "Select a game account first."
+  },
+  "Text253": {
+    "ru": "Сначала закройте запущенный Minecraft.",
+    "en": "Close the running Minecraft game first."
+  },
+  "Text254": {
+    "ru": "Сначала запустите сервер.",
+    "en": "Start the server first."
+  },
+  "Text255": {
+    "ru": "Сначала остановите выбранный сервер.",
+    "en": "Stop the selected server first."
+  },
+  "Text256": {
+    "ru": "Сначала остановите этот сервер. Затем сохраните настройки и запустите его снова.",
+    "en": "Stop this server first. Then save its settings and start it again."
+  },
+  "Text257": {
+    "ru": "Сначала перезапустите лаунчер, чтобы сменить сервис аккаунта.",
+    "en": "Restart the launcher before switching the account service."
+  },
+  "Text258": {
+    "ru": "Сначала привяжите сервис в настройках или укажите URL ленты.",
+    "en": "Link a service in Settings or enter a feed URL first."
+  },
+  "Text259": {
+    "ru": "Сначала примите заявку в друзья.",
+    "en": "Accept the friend request first."
+  },
+  "Text260": {
+    "ru": "Сначала разблокируйте существующее хранилище.",
+    "en": "Unlock the existing vault first."
+  },
+  "Text261": {
+    "ru": "Снять OP",
+    "en": "Revoke OP"
+  },
+  "Text262": {
+    "ru": "Совпадений нет в этом сервисе друзей.",
+    "en": "No matches in this friend service."
+  },
+  "Text263": {
+    "ru": "Создайте первую сборку и отправляйтесь в свой мир",
+    "en": "Create your first instance and explore your world"
+  },
+  "Text264": {
+    "ru": "Создать сборку",
+    "en": "Create instance"
+  },
+  "Text265": {
+    "ru": "Создать сервер",
+    "en": "Create server"
+  },
+  "Text266": {
+    "ru": "Создаю аккаунт Starlight…",
+    "en": "Creating Starlight account…"
+  },
+  "Text267": {
+    "ru": "Сообщение выбранному другу…",
+    "en": "Message to the selected friend…"
+  },
+  "Text268": {
+    "ru": "Сообщения видны только участникам беседы и не сохраняются сервером.",
+    "en": "Messages are visible only to conversation participants and are not saved by the server."
+  },
+  "Text269": {
+    "ru": "Сохранить",
+    "en": "Save"
+  },
+  "Text270": {
+    "ru": "Сохранить аккаунты",
+    "en": "Save accounts"
+  },
+  "Text271": {
+    "ru": "Сохранить мир",
+    "en": "Save world"
+  },
+  "Text272": {
+    "ru": "Сохранить настройки",
+    "en": "Save settings"
+  },
+  "Text273": {
+    "ru": "Страница проекта",
+    "en": "Project page"
+  },
+  "Text274": {
+    "ru": "Токены Microsoft сохраняются только в зашифрованном виде. Введите пароль от 10 символов; при следующем запуске разблокируйте хранилище тем же паролем.",
+    "en": "Microsoft tokens are stored only in encrypted form. Enter a password of at least 10 characters; unlock the vault with the same password on the next launch."
+  },
+  "Text275": {
+    "ru": "У вас с другом должен быть один и тот же сервис друзей.",
+    "en": "You and your friend must use the same friend service."
+  },
+  "Text276": {
+    "ru": "Убрать в архив",
+    "en": "Archive"
+  },
+  "Text277": {
+    "ru": "Удалить / отменить",
+    "en": "Remove / cancel"
+  },
+  "Text278": {
+    "ru": "Удалить «",
+    "en": "Delete “"
+  },
+  "Text279": {
+    "ru": "Удалить из списка",
+    "en": "Remove from list"
+  },
+  "Text280": {
+    "ru": "Удалить сервер",
+    "en": "Delete server"
+  },
+  "Text281": {
+    "ru": "Удалить сервер?",
+    "en": "Delete server?"
+  },
+  "Text282": {
+    "ru": "Установить сборку",
+    "en": "Install modpack"
+  },
+  "Text283": {
+    "ru": "Установлена актуальная версия ",
+    "en": "You have the latest version: "
+  },
+  "Text284": {
+    "ru": "Установленные",
+    "en": "Installed"
+  },
+  "Text285": {
+    "ru": "Файлы приложения",
+    "en": "Application files"
+  },
+  "Text286": {
+    "ru": "Чат",
+    "en": "Chat"
+  },
+  "Text287": {
+    "ru": "Чистая игра",
+    "en": "Fresh game"
+  },
+  "Text288": {
+    "ru": "Ядро",
+    "en": "Server software"
+  },
+  "Text289": {
+    "ru": "владелец ещё не настроил вход",
+    "en": "sign-in not configured by owner"
+  },
+  "Text290": {
+    "ru": "ключ на сервере",
+    "en": "key on server"
+  },
+  "Text291": {
+    "ru": "настроен",
+    "en": "configured"
+  },
+  "Text292": {
+    "ru": "нужен ключ владельца",
+    "en": "owner's key required"
+  },
+  "Text293": {
+    "ru": "↓  Установить с зависимостями",
+    "en": "↓  Install with dependencies"
+  },
+  "Text294": {
+    "ru": "↗ Присоединиться к игре",
+    "en": "↗ Join game"
+  },
+  "Text295": {
+    "ru": "▶   Играть",
+    "en": "▶   Play"
+  },
+  "Text296": {
+    "ru": "＋  Создать сборку",
+    "en": "＋  Create instance"
+  },
+  "Text297": {
+    "ru": "＋ Добавить Offline-профиль",
+    "en": "＋ Add offline profile"
+  },
+  "Text298": {
+    "ru": "＋ Заявка по имени / ID",
+    "en": "＋ Request by name / ID"
+  },
+  "Language": {
+    "ru": "Язык интерфейса",
+    "en": "Interface language"
+  },
+  "SystemLanguage": {
+    "ru": "Как в системе",
+    "en": "System default"
+  },
+  "LanguageHint": {
+    "ru": "Выбор сохраняется автоматически. Надписи обновляются сразу; журналы игры и сообщения внешних сервисов сохраняют исходный язык.",
+    "en": "Saved automatically. Interface labels update immediately; game logs and external service messages keep their original language."
+  }
+}

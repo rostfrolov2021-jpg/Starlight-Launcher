@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup><ProjectReference Include="../../src/Starlight.Infrastructure/Starlight.Infrastructure.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Starlight.Desktop/UiText.cs" Link="UiText.cs"/>
+    <EmbeddedResource Include="../../src/Starlight.Desktop/Localization/Strings.json" LogicalName="Starlight.Localization.Strings.json"/>
+  </ItemGroup>
 </Project>

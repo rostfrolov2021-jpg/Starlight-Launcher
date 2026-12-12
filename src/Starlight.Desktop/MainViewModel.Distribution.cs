@@ -21,13 +21,14 @@ public sealed partial class MainViewModel
     public bool IsUpdates => Page == 8;
     public string AppVersion => "Starlight " + UpdateService.CurrentVersion;
     public string[] PackSources { get; } = ["Modrinth", "CurseForge"];
-    public string[] PackLoaders { get; } = ["Все", "Fabric", "Forge", "NeoForge"];
-    public string[] PackSorts { get; } = ["Популярные", "Обновлённые", "Новые"];
+    public string[] PackLoaders => [UiText.T("Все"), "Fabric", "Forge", "NeoForge"];
+    public string[] PackSorts => [UiText.T("Популярные"), UiText.T("Обновлённые"), UiText.T("Новые")];
     public string PackSource { get; set; } = "Modrinth";
     public string PackQuery { get; set; } = "";
     public string PackMinecraft { get; set; } = "";
-    public string PackLoader { get; set; } = "Все";
-    public string PackSort { get; set; } = "Популярные";
+    private string packLoader = "Все", packSort = "Популярные";
+    public string PackLoader { get => UiText.T(packLoader); set { if (!changingLanguage && !string.IsNullOrEmpty(value)) packLoader = UiText.Russian(value); } }
+    public string PackSort { get => UiText.T(packSort); set { if (!changingLanguage && !string.IsNullOrEmpty(value)) packSort = UiText.Russian(value); } }
     public string PackName { get; set; } = "";
     public ObservableCollection<PackProject> Packs { get; } = [];
     public ObservableCollection<PackVersion> PackVersions { get; } = [];
@@ -36,22 +37,22 @@ public sealed partial class MainViewModel
     private PackVersion? selectedPackVersion;
     public PackVersion? SelectedPackVersion { get => selectedPackVersion; set => this.RaiseAndSetIfChanged(ref selectedPackVersion, value); }
     private int packOffset, packTotal;
-    private string packSummary = "Выберите источник и нажмите «Поиск».";
-    public string PackSummary { get => packSummary; set => this.RaiseAndSetIfChanged(ref packSummary, value); }
-    private string serviceStatus = "Сервис ещё не привязан. Modrinth доступен без него.";
-    public string ServiceStatus { get => serviceStatus; set => this.RaiseAndSetIfChanged(ref serviceStatus, value); }
+    private string packSummary = UiText.T("Выберите источник и нажмите «Поиск».");
+    public string PackSummary { get => UiText.T(packSummary); set => this.RaiseAndSetIfChanged(ref packSummary, value); }
+    private string serviceStatus = UiText.T("Сервис ещё не привязан. Modrinth доступен без него.");
+    public string ServiceStatus { get => UiText.T(serviceStatus); set => this.RaiseAndSetIfChanged(ref serviceStatus, value); }
     private string updateFeedUrl = "";
     public string UpdateFeedUrl { get => updateFeedUrl; set => this.RaiseAndSetIfChanged(ref updateFeedUrl, value); }
     public bool CheckUpdatesOnStartup { get; set; } = true;
-    private string updateStatus = "Обновления Starlight загружаются с GitHub Releases.";
-    public string UpdateStatus { get => updateStatus; set => this.RaiseAndSetIfChanged(ref updateStatus, value); }
+    private string updateStatus = UiText.T("Обновления Starlight загружаются с GitHub Releases.");
+    public string UpdateStatus { get => UiText.T(updateStatus); set => this.RaiseAndSetIfChanged(ref updateStatus, value); }
     private string releaseNotes = "";
     public string ReleaseNotes { get => releaseNotes; set => this.RaiseAndSetIfChanged(ref releaseNotes, value); }
     private bool updateAvailable;
     public bool UpdateAvailable { get => updateAvailable; set => this.RaiseAndSetIfChanged(ref updateAvailable, value); }
-    private string userCode = "", loginUrl = "", loginHint = "Получите код и подтвердите вход на странице Microsoft.";
+    private string userCode = "", loginUrl = "", loginHint = UiText.T("Получите код и подтвердите вход на странице Microsoft.");
     public string UserCode { get => userCode; set => this.RaiseAndSetIfChanged(ref userCode, value); }
-    public string LoginHint { get => loginHint; set => this.RaiseAndSetIfChanged(ref loginHint, value); }
+    public string LoginHint { get => UiText.T(loginHint); set => this.RaiseAndSetIfChanged(ref loginHint, value); }
     public bool HasLoginCode => UserCode.Length > 0;
     public AsyncCommand FindPacks { get; private set; } = null!;
     public AsyncCommand NextPacks { get; private set; } = null!;
@@ -79,20 +80,20 @@ public sealed partial class MainViewModel
         FindPacks = Command(ct => FindPacksAsync(0, ct));
         NextPacks = Command(ct => FindPacksAsync(packOffset + 25 < packTotal ? packOffset + 25 : packOffset, ct));
         PreviousPacks = Command(ct => FindPacksAsync(Math.Max(0, packOffset - 25), ct));
-        LoadPackVersions = Command(async ct => { var pack = SelectedPack ?? throw new InvalidOperationException("Выберите сборку в списке."); PackVersions.Clear(); foreach (var version in await catalog.VersionsAsync(pack, ct)) PackVersions.Add(version); SelectedPackVersion = PackVersions.FirstOrDefault(); });
-        InstallPack = Command(async ct => { var item = await packInstaller.DownloadAsync(SelectedPack ?? throw new InvalidOperationException("Выберите сборку."), SelectedPackVersion ?? throw new InvalidOperationException("Нажмите «Версии» и выберите выпуск."), PackName, (int)NewMemory, Report(), ct); Instances.Add(item); SelectedInstance = item; Page = 0; });
+        LoadPackVersions = Command(async ct => { var pack = SelectedPack ?? throw new InvalidOperationException(UiText.T("Выберите сборку в списке.")); PackVersions.Clear(); foreach (var version in await catalog.VersionsAsync(pack, ct)) PackVersions.Add(version); SelectedPackVersion = PackVersions.FirstOrDefault(); });
+        InstallPack = Command(async ct => { var item = await packInstaller.DownloadAsync(SelectedPack ?? throw new InvalidOperationException(UiText.T("Выберите сборку.")), SelectedPackVersion ?? throw new InvalidOperationException(UiText.T("Нажмите «Версии» и выберите выпуск.")), PackName, (int)NewMemory, Report(), ct); Instances.Add(item); SelectedInstance = item; Page = 0; });
         ImportPack = Command(async ct => { var file = PickPackFile == null ? null : await PickPackFile(); if (file == null) return; var item = await packInstaller.ImportAsync(file, PackName, (int)NewMemory, Report(), ct); Instances.Add(item); SelectedInstance = item; Page = 0; });
-        OpenPackPage = Command(_ => { var address = SelectedPack?.Website ?? throw new InvalidOperationException("Выберите сборку."); if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == "https") Shell.Open(address); return Task.CompletedTask; });
+        OpenPackPage = Command(_ => { var address = SelectedPack?.Website ?? throw new InvalidOperationException(UiText.T("Выберите сборку.")); if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == "https") Shell.Open(address); return Task.CompletedTask; });
         LinkService = Command(async ct => { await LinkServiceAsync(ct); await SaveSettingsAsync(ct); });
         StartLocalService = Command(StartServiceAsync);
-        StopLocalService = Command(async _ => { if (serviceProcess is { HasExited: false }) { serviceProcess.Kill(true); await serviceProcess.WaitForExitAsync(); } serviceProcess?.Dispose(); serviceProcess = null; ServiceStatus = "Локальный сервис остановлен."; });
+        StopLocalService = Command(async _ => { if (serviceProcess is { HasExited: false }) { serviceProcess.Kill(true); await serviceProcess.WaitForExitAsync(); } serviceProcess?.Dispose(); serviceProcess = null; ServiceStatus = UiText.T("Локальный сервис остановлен."); });
         OpenService = Command(_ => { Shell.Open(ApiClient.ServiceUri(SocialUrl).AbsoluteUri); return Task.CompletedTask; });
         OpenServiceFolder = Command(_ => { var folder = Path.Combine(paths.Root, "service"); Directory.CreateDirectory(folder); Shell.Open(folder); return Task.CompletedTask; });
-        OpenServerFolder = Command(_ => { Shell.Open(paths.Server((SelectedServer ?? throw new InvalidOperationException("Выберите сервер.")).Id)); return Task.CompletedTask; });
+        OpenServerFolder = Command(_ => { Shell.Open(paths.Server((SelectedServer ?? throw new InvalidOperationException(UiText.T("Выберите сервер."))).Id)); return Task.CompletedTask; });
         OpenInstanceFolder = Command(_ => { Shell.Open(paths.Game(RequireInstance().Id)); return Task.CompletedTask; });
         CheckUpdates = Command(CheckUpdatesAsync);
         ApplyUpdate = Command(async ct => {
-            EnsureGameStopped(); if (serverProcess is { HasExited: false }) throw new InvalidOperationException("Перед обновлением остановите игровой сервер.");
+            EnsureGameStopped(); if (serverProcess is { HasExited: false }) throw new InvalidOperationException(UiText.T("Перед обновлением остановите игровой сервер."));
             await CheckUpdatesAsync(ct); if (!UpdateAvailable) return;
             var request = await updater.PrepareAsync(AppContext.BaseDirectory, Report(), ct);
             await SaveSettingsAsync(ct); UpdateService.StartHelper(request); CloseForUpdate?.Invoke();
@@ -104,10 +105,10 @@ public sealed partial class MainViewModel
     }
     private async Task FindPacksAsync(int offset, CancellationToken ct)
     {
-        var result = await catalog.SearchAsync(PackSource, PackQuery, PackMinecraft, PackLoader, offset, PackSort, ct);
+        var result = await catalog.SearchAsync(PackSource, PackQuery, PackMinecraft, packLoader, offset, packSort, ct);
         Packs.Clear(); SelectedPack = null; foreach (var item in result.Items) Packs.Add(item);
         packOffset = result.Offset; packTotal = result.Total;
-        PackSummary = result.Total == 0 ? "Сборки не найдены. Попробуйте убрать фильтры." : $"{offset + 1}–{offset + result.Items.Count} из {result.Total:N0}";
+        PackSummary = result.Total == 0 ? UiText.T("Сборки не найдены. Попробуйте убрать фильтры.") : UiText.F($"{offset + 1}–{offset + result.Items.Count} из {result.Total:N0}");
     }
     private async Task LinkServiceAsync(CancellationToken ct)
     {
@@ -116,10 +117,10 @@ public sealed partial class MainViewModel
         if (!string.IsNullOrWhiteSpace(info.MicrosoftClientId)) MicrosoftClientId = info.MicrosoftClientId;
         // Resolve only same-service relative feed paths from configuration.
         var feed = new Uri(new Uri(linkedService), info.UpdateFeedPath);
-        if (feed.Authority != new Uri(linkedService).Authority || feed.Scheme != new Uri(linkedService).Scheme) throw new InvalidDataException("Некорректная ссылка обновлений сервиса.");
+        if (feed.Authority != new Uri(linkedService).Authority || feed.Scheme != new Uri(linkedService).Scheme) throw new InvalidDataException(UiText.T("Некорректная ссылка обновлений сервиса."));
         // Chat/API linking must not replace the public release channel with localhost.
         UpdateFeedUrl = UpdateChannels.Migrate(UpdateFeedUrl);
-        ServiceStatus = $"Подключено: {linkedService}\nMicrosoft: {(string.IsNullOrWhiteSpace(MicrosoftClientId) ? "владелец ещё не настроил вход" : "настроен")}. CurseForge: {(info.CurseForgeAvailable ? "ключ на сервере" : "нужен ключ владельца")}.";
+        ServiceStatus = UiText.F($"Подключено: {linkedService}\nMicrosoft: {(string.IsNullOrWhiteSpace(MicrosoftClientId) ? UiText.T("владелец ещё не настроил вход") : UiText.T("настроен"))}. CurseForge: {(info.CurseForgeAvailable ? UiText.T("ключ на сервере") : UiText.T("нужен ключ владельца"))}.");
         foreach (var property in new[] { nameof(SocialUrl), nameof(MicrosoftClientId), nameof(NatPort) }) this.RaisePropertyChanged(property);
     }
     private async Task StartServiceAsync(CancellationToken ct)
@@ -133,7 +134,7 @@ public sealed partial class MainViewModel
         if (serviceProcess is not { HasExited: false })
         {
             var file = Path.Combine(AppContext.BaseDirectory, "service", OperatingSystem.IsWindows() ? "Starlight.Server.exe" : "Starlight.Server");
-            if (!File.Exists(file)) throw new FileNotFoundException("Локальный сервис доступен в собранном выпуске лаунчера.");
+            if (!File.Exists(file)) throw new FileNotFoundException(UiText.T("Локальный сервис доступен в собранном выпуске лаунчера."));
             var folder = Path.Combine(paths.Root, "service"); Directory.CreateDirectory(folder);
             var start = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = folder };
             start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:5088";
@@ -155,17 +156,17 @@ public sealed partial class MainViewModel
     }
     private async Task CheckUpdatesAsync(CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(UpdateFeedUrl)) throw new InvalidOperationException("Сначала привяжите сервис в настройках или укажите URL ленты.");
+        if (string.IsNullOrWhiteSpace(UpdateFeedUrl)) throw new InvalidOperationException(UiText.T("Сначала привяжите сервис в настройках или укажите URL ленты."));
         UpdateAvailable = false;
-        try { var release = await updater.CheckAsync(UpdateFeedUrl, ct); UpdateAvailable = release != null; ReleaseNotes = release?.Notes ?? ""; UpdateStatus = release == null ? "Установлена актуальная версия " + UpdateService.CurrentVersion : "Доступна версия " + release.Version; }
-        catch (Exception e) when (e is not OperationCanceledException) { UpdateStatus = "Лента пока недоступна: " + e.Message; throw; }
+        try { var release = await updater.CheckAsync(UpdateFeedUrl, ct); UpdateAvailable = release != null; ReleaseNotes = release?.Notes ?? ""; UpdateStatus = release == null ? UiText.T("Установлена актуальная версия ") + UpdateService.CurrentVersion : UiText.T("Доступна версия ") + release.Version; }
+        catch (Exception e) when (e is not OperationCanceledException) { UpdateStatus = UiText.T("Лента пока недоступна: ") + e.Message; throw; }
     }
     private async Task LoadDistributionAsync(CancellationToken ct)
     {
         UpdateFeedUrl = UpdateChannels.Migrate(settings.UpdateFeedUrl); CheckUpdatesOnStartup = settings.CheckUpdatesOnStartup;
         await DiscoverOfficialSocialAsync(false, ct);
-        if (settings.ServiceLinked) { try { await EnsureSocialServiceAsync(ct); using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await LinkServiceAsync(timeout.Token); } catch (Exception e) when (!ct.IsCancellationRequested) { ServiceStatus = "Сервис недоступен: " + e.Message; linkedService = settings.SocialUrl; } }
-        if (CheckUpdatesOnStartup && UpdateFeedUrl.Length > 0) { try { using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await CheckUpdatesAsync(timeout.Token); } catch (Exception) when (!ct.IsCancellationRequested) { UpdateStatus = "Не удалось проверить обновления. Проверку можно повторить вручную."; } }
+        if (settings.ServiceLinked) { try { await EnsureSocialServiceAsync(ct); using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await LinkServiceAsync(timeout.Token); } catch (Exception e) when (!ct.IsCancellationRequested) { ServiceStatus = UiText.T("Сервис недоступен: ") + e.Message; linkedService = settings.SocialUrl; } }
+        if (CheckUpdatesOnStartup && UpdateFeedUrl.Length > 0) { try { using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await CheckUpdatesAsync(timeout.Token); } catch (Exception) when (!ct.IsCancellationRequested) { UpdateStatus = UiText.T("Не удалось проверить обновления. Проверку можно повторить вручную."); } }
     }
     private async Task LoginMicrosoftAsync(CancellationToken ct)
     {
@@ -173,11 +174,11 @@ public sealed partial class MainViewModel
         try {
             await SaveSettingsAsync(ct);
             var account = await auth.LoginWithCodeAsync(MicrosoftClientId, code => Dispatcher.UIThread.Post(() => {
-                UserCode = code.UserCode; loginUrl = code.VerificationUri; LoginHint = $"Откройте Microsoft и введите код. Он действует до {code.ExpiresAt.ToLocalTime():HH:mm}. Лаунчер дождётся подтверждения."; this.RaisePropertyChanged(nameof(HasLoginCode));
+                UserCode = code.UserCode; loginUrl = code.VerificationUri; LoginHint = UiText.F($"Откройте Microsoft и введите код. Он действует до {code.ExpiresAt.ToLocalTime():HH:mm}. Лаунчер дождётся подтверждения."); this.RaisePropertyChanged(nameof(HasLoginCode));
             }), ct);
             AddAccount(account); if (vaultUnlocked) await vault.SaveAsync(Accounts, VaultPassword, ct);
-            LoginHint = "Вход выполнен: " + account.Name + (vaultUnlocked ? ". Аккаунт сохранён." : ". Сохраните аккаунт в защищённом хранилище ниже.");
-        } catch { LoginHint = "Вход не завершён. Причина указана в строке состояния; можно получить новый код."; throw; }
+            LoginHint = UiText.T("Вход выполнен: ") + account.Name + (vaultUnlocked ? UiText.T(". Аккаунт сохранён.") : UiText.T(". Сохраните аккаунт в защищённом хранилище ниже."));
+        } catch { LoginHint = UiText.T("Вход не завершён. Причина указана в строке состояния; можно получить новый код."); throw; }
         finally { UserCode = ""; this.RaisePropertyChanged(nameof(HasLoginCode)); }
     }
 }

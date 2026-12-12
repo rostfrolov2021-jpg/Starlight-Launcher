@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Starlight.Infrastructure/Starlight.Infrastructure.csproj" /></ItemGroup>
   <ItemGroup><AvaloniaResource Include="Assets/starlight.png" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Localization/Strings.json" LogicalName="Starlight.Localization.Strings.json" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.8" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.8" />

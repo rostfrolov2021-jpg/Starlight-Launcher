@@ -46,6 +46,7 @@ var paths = new PathService(root); var passed = 0;
 void Check(bool condition, string name) { if (!condition) throw new Exception("FAIL: " + name); Console.WriteLine("PASS " + name); passed++; }
 async Task Throws<T>(Func<Task> action, string name) where T : Exception { try { await action(); } catch (T) { Check(true, name); return; } throw new Exception("FAIL: " + name); }
 Check(new[] { paths.Config, paths.Cache, paths.Instances, paths.Runtimes, paths.Servers, paths.Logs }.All(Directory.Exists), "isolated directories");
+LocalizationTests.Run(root, Check);
 foreach (var filename in new[] { "../escape.jar", "..\\escape.jar", "C:bad.jar", "/absolute.jar", ".." })
     await Throws<InvalidDataException>(() => Task.Run(() => PathService.SafeChild(root, filename)), "reject path " + filename);
 var instanceService = new InstanceService(paths);
