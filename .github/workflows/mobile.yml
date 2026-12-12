@@ -1,10 +1,11 @@
-name: Mobile build
+name: Legacy Avalonia mobile companion
 on:
   workflow_dispatch:
   push:
     paths: ['src/Starlight.Mobile/**', 'src/Starlight.Android/**', 'src/Starlight.iOS/**', 'src/Starlight.Platform/**', 'src/Starlight.Infrastructure/**', 'src/Starlight.Domain/**', '.github/workflows/mobile.yml']
 jobs:
   android:
+    if: github.ref != 'refs/heads/mobile-port'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +24,7 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; export KEYSTORE="$RUNNER_TEMP/release.jks"; fi
           ./scripts/build-android.sh
       - uses: actions/upload-artifact@v4
-        with: { name: starlight-android-apk, path: artifacts/android/*.apk }
+        with: { name: starlight-avalonia-companion-apk, path: artifacts/android/*.apk }
   ios:
     runs-on: macos-latest
     steps:

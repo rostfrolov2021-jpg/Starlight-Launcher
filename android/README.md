@@ -7,13 +7,16 @@ Android-приложение Starlight — это форк **PojavLauncher** (Mi
 
 ```bash
 # нужны JDK 17 и Android SDK (platform 34, build-tools 34.0.0, NDK 25.2.9519653)
+python3 scripts/prepare-runtime-assets.py       # обязательные Android Java 8/17/21 с SHA-256
 bash scripts/languagelist_updater.sh
 ./gradlew :app_pojavlauncher:assembleDebug        # APK: app_pojavlauncher/build/outputs/apk/debug/
 ```
 
 * Только `arm64-v8a`.
 * Ключ CurseForge: переменная окружения `CURSEFORGE_API_KEY` (без неё поиск CurseForge отключён, Modrinth работает).
-* Java (JRE 8/17/21) собирается отдельным workflow `build-android-jre.yml` и кладётся в `app_pojavlauncher/src/main/assets/components/` (см. `../docs/ANDROID_FORK.md`).
+* Java (JRE 8/17/21) включена в APK; `prepare-runtime-assets.py` проверяет хеши и платформу. Происхождение окружений — в `NOTICE.md`.
+* Основная ветка приложения — `mobile-port`, workflow — **Android app**. Готовый APK и SHA-256 публикуются в отдельном Android prerelease.
+* Полная схема сборки и границы проверки — [ANDROID_FORK.md](../docs/ANDROID_FORK.md).
 
 ## Происхождение и лицензия
 

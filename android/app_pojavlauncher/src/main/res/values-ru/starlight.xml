@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starlight_title">Starlight</string>
+    <string name="starlight_subtitle">Твои миры. Твои правила.</string>
+    <string name="starlight_instances">Сборки</string>
+    <string name="starlight_catalog">Каталог</string>
+    <string name="starlight_settings">Настройки</string>
+    <string name="starlight_library">Мои сборки</string>
+    <string name="starlight_library_hint">Выбери версию и возвращайся в свой мир.</string>
+    <string name="starlight_create">＋  Новая сборка</string>
+    <string name="starlight_tools">Под себя</string>
+    <string name="starlight_controls">Экранные кнопки</string>
+    <string name="starlight_files">Файлы сборки</string>
+    <string name="starlight_logs">Поделиться журналом</string>
+    <string name="starlight_installer">Установить .jar</string>
+    <string name="starlight_website">Сайт</string>
+    <string name="starlight_github">GitHub</string>
+    <string name="starlight_edit">Изменить выбранную сборку</string>
+    <string name="starlight_settings_description">Открыть настройки или вернуться домой</string>
+</resources>

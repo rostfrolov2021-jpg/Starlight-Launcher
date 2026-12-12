@@ -4,6 +4,8 @@
 
 Minecraft, любимые сборки и свои серверы — в одном приложении.
 
+Ветка **mobile-port**: Android-приложение с интерфейсом Starlight, игровым ядром PojavLauncher и встроенными Android Java 8/17/21. Исходники — [`android/`](android/), архитектура — [документация Android](docs/ANDROID_FORK.md). Сборки APK публикуются как отдельные [Android prereleases](https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases?q=android-mobile&expanded=true).
+
 **[Сайт Starlight](https://rostfrolov2021-jpg.github.io/Starlight-Launcher/)** · **Скачать этот лаунчер:** [на ПК (Windows)](https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/latest/download/Starlight-Setup-win-x64.exe) · [на телефон (Android, релизы)](https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases)
 
 ## Как установить

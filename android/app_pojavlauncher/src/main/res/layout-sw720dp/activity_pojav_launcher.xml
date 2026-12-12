@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/starlight_background"><include layout="@layout/starlight_navigation_rail" /><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="16dp" android:paddingRight="8dp" android:background="#161A24">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✦" android:textColor="#A891FF" android:textSize="24sp" android:layout_marginRight="12dp" />
+        <com.kdt.mcgui.mcAccountSpinner android:id="@+id/account_spinner" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:dropDownWidth="280dp" android:dropDownVerticalOffset="56dp" />
+        <ImageButton android:id="@+id/setting_button" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:background="?attr/selectableItemBackground" android:src="@drawable/ic_menu_settings" android:contentDescription="@string/starlight_settings_description" />
+    </LinearLayout>
+    <androidx.fragment.app.FragmentContainerView android:id="@+id/container_fragment" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <com.kdt.mcgui.ProgressLayout android:id="@+id/progress_layout" android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout></LinearLayout>

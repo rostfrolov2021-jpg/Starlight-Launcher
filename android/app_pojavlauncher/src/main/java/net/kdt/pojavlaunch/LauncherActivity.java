@@ -31,6 +31,7 @@ import net.kdt.pojavlaunch.extra.ExtraListener;
 import net.kdt.pojavlaunch.fragments.MainMenuFragment;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
 import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
+import net.kdt.pojavlaunch.fragments.SearchModFragment;
 import net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModloaderInstallTracker;
@@ -73,6 +74,7 @@ public class LauncherActivity extends BaseActivity {
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
+            updateStarlightNavigation(f);
         }
     };
 
@@ -212,6 +214,22 @@ public class LauncherActivity extends BaseActivity {
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
         mSettingsButton.setOnClickListener(mSettingButtonListener);
+        findViewById(R.id.starlight_nav_instances).setOnClickListener(v -> Tools.backToMainMenu(this));
+        findViewById(R.id.starlight_nav_settings).setOnClickListener(v -> {
+            Fragment current = fragmentManager.findFragmentById(R.id.container_fragment);
+            if (!(current instanceof LauncherPreferenceFragment))
+                Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+        });
+        findViewById(R.id.starlight_nav_catalog).setOnClickListener(v -> {
+            // Retain the same account requirement as Pojav's modpack installation entry point.
+            if (Tools.isLocalProfile(this) || Tools.isDemoProfile(this)) {
+                Toast.makeText(this, R.string.toast_not_available_demo, Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (!(fragmentManager.findFragmentById(R.id.container_fragment) instanceof SearchModFragment))
+                Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null);
+        });
+        updateStarlightNavigation(fragmentManager.findFragmentById(R.id.container_fragment));
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
@@ -236,6 +254,12 @@ public class LauncherActivity extends BaseActivity {
         mInstallTracker.attach();
     }
 
+    private void updateStarlightNavigation(Fragment fragment) {
+        findViewById(R.id.starlight_nav_instances).setSelected(fragment == null || fragment instanceof MainMenuFragment);
+        findViewById(R.id.starlight_nav_catalog).setSelected(fragment instanceof SearchModFragment);
+        findViewById(R.id.starlight_nav_settings).setSelected(fragment instanceof LauncherPreferenceFragment);
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -255,6 +279,7 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.cleanUpObservers();
         ProgressKeeper.removeTaskCountListener(mProgressLayout);
         ProgressKeeper.removeTaskCountListener(mProgressServiceKeeper);
+        ProgressKeeper.removeTaskCountListener(mDoubleLaunchPreventionListener);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);

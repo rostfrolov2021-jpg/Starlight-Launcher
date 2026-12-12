@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starlight_title">Starlight</string>
+    <string name="starlight_subtitle">Your worlds. Your way.</string>
+    <string name="starlight_instances">Instances</string>
+    <string name="starlight_catalog">Modpacks</string>
+    <string name="starlight_settings">Settings</string>
+    <string name="starlight_library">My instances</string>
+    <string name="starlight_library_hint">Choose a version and return to your world.</string>
+    <string name="starlight_create">＋  New instance</string>
+    <string name="starlight_tools">Make it yours</string>
+    <string name="starlight_controls">Screen controls</string>
+    <string name="starlight_files">Instance files</string>
+    <string name="starlight_logs">Share game log</string>
+    <string name="starlight_installer">Install .jar</string>
+    <string name="starlight_website">Website</string>
+    <string name="starlight_github">GitHub</string>
+    <string name="starlight_edit">Edit selected instance</string>
+    <string name="starlight_settings_description">Open settings or return home</string>
+    <style name="StarlightHeading" parent="TextAppearance.AppCompat.Title">
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="StarlightButton" parent="Widget.AppCompat.Button">
+        <item name="android:backgroundTint">@null</item><item name="backgroundTint">@null</item><item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:background">@drawable/starlight_button</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+    </style>
+    <style name="StarlightNavButton" parent="StarlightButton">
+        <item name="android:background">@drawable/starlight_nav</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+    </style>
+</resources>

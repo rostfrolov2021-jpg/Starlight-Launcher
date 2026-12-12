@@ -1,14 +1,20 @@
 name: Android app
-# Builds the Starlight Android app (PojavLauncher-based, in android/) into an APK.
 on:
   workflow_dispatch:
   push:
-    branches: [android-fork]
+    branches: [mobile-port]
     paths: ['android/**', '.github/workflows/android-app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: starlight-android-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: android
@@ -17,32 +23,45 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          # 8 for the :jre_lwjgl3glfw module toolchain, 17 (last = default JAVA_HOME) for Gradle/AGP
           java-version: |
             8
             17
       - name: Android SDK components
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653" >/dev/null
-      - name: Bundle Java runtimes (from the android-runtime pre-release)
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p runtime
-          gh release download android-runtime -p '*.tar.xz' -D runtime || echo "::warning::no android-runtime release yet, building without Java"
-          RUNTIME_VERSION="${GITHUB_RUN_NUMBER}" bash android/scripts/repack-jre-arm64.sh runtime android/app_pojavlauncher/src/main/assets/components
-      - name: Language list (generated file the build expects)
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653" >/dev/null'
+      - name: Bundle and verify Android Java 8, 17 and 21
+        run: python3 scripts/prepare-runtime-assets.py
+      - name: Generate language list
         run: bash scripts/languagelist_updater.sh
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK
+      - name: Compile installable preview APK
         env:
           CF_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
           if [ -n "$CF_KEY" ]; then export CURSEFORGE_API_KEY="$CF_KEY"; fi
           chmod +x gradlew
           ./gradlew :app_pojavlauncher:assembleDebug --no-daemon --stacktrace -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64
-      - run: ls -lh app_pojavlauncher/build/outputs/apk/debug/
+      - name: Verify distributable and Android signature
+        run: |
+          mkdir -p ../artifacts/android
+          apk=$(find app_pojavlauncher/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          python3 scripts/verify-apk.py "$apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$apk"
+          cp "$apk" ../artifacts/android/Starlight-Android-arm64.apk
+          cd ../artifacts/android
+          sha256sum Starlight-Android-arm64.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: starlight-android-apk
-          path: android/app_pojavlauncher/build/outputs/apk/debug/*.apk
+          path: artifacts/android/*
+          if-no-files-found: error
+      - name: Publish Android preview
+        if: github.ref == 'refs/heads/mobile-port'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-mobile-${GITHUB_SHA:0:8}"
+          gh release create "$tag" artifacts/android/Starlight-Android-arm64.apk artifacts/android/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Starlight Android · ${GITHUB_SHA:0:8}" --notes-file android/RELEASE_NOTES.md

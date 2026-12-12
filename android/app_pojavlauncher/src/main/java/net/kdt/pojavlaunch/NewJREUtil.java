@@ -18,6 +18,13 @@ import java.util.List;
 
 public class NewJREUtil {
     private static boolean checkInternalRuntime(AssetManager assetManager, InternalRuntime internalRuntime) {
+        // Startup Java 8 extraction and a first Play tap must not replace the same runtime concurrently.
+        synchronized (MultiRTUtils.class) {
+            return checkInternalRuntimeLocked(assetManager, internalRuntime);
+        }
+    }
+
+    private static boolean checkInternalRuntimeLocked(AssetManager assetManager, InternalRuntime internalRuntime) {
         String launcher_runtime_version;
         String installed_runtime_version = MultiRTUtils.readInternalRuntimeVersion(internalRuntime.name);
         try {
@@ -69,10 +76,9 @@ public class NewJREUtil {
     /** @return true if everything is good, false otherwise.  */
     public static boolean installNewJreIfNeeded(Activity activity, JMinecraftVersionList.Version versionInfo) {
         //Now we have the reliable information to check if our runtime settings are good enough
-        if (versionInfo.javaVersion == null || versionInfo.javaVersion.component.equalsIgnoreCase("jre-legacy"))
-            return true;
-
-        int gameRequiredVersion = versionInfo.javaVersion.majorVersion;
+        int gameRequiredVersion = versionInfo.javaVersion == null
+                || "jre-legacy".equalsIgnoreCase(versionInfo.javaVersion.component)
+                ? 8 : versionInfo.javaVersion.majorVersion;
 
         LauncherProfiles.load();
         AssetManager assetManager = activity.getAssets();
@@ -102,7 +108,7 @@ public class NewJREUtil {
 
         // No possible selections
         if(selectedRankedRuntime == null) {
-            showRuntimeFail(activity, versionInfo);
+            showRuntimeFail(activity, gameRequiredVersion);
             return false;
         }
 
@@ -136,12 +142,13 @@ public class NewJREUtil {
         return true;
     }
 
-    private static void showRuntimeFail(Activity activity, JMinecraftVersionList.Version verInfo) {
+    private static void showRuntimeFail(Activity activity, int majorVersion) {
         Tools.dialogOnUiThread(activity, activity.getString(R.string.global_error),
-                activity.getString(R.string.multirt_nocompatiblert, verInfo.javaVersion.majorVersion));
+                activity.getString(R.string.multirt_nocompatiblert, majorVersion));
     }
 
     private enum InternalRuntime {
+        JRE_8(8, "Internal", "components/jre"),
         JRE_17(17, "Internal-17", "components/jre-new"),
         JRE_21(21, "Internal-21", "components/jre-21");
         public final int majorVersion;

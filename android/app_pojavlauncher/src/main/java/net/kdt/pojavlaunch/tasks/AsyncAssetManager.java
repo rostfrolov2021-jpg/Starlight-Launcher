@@ -42,11 +42,14 @@ public class AsyncAssetManager {
         if(rt_version == null) return;
         if(rt_version.equals(current_rt_version)) return;
 
-        // Install the runtime in an async manner, hope for the best
+        // Advertise extraction before scheduling so the launcher cannot start an installer early.
+        ProgressLayout.setProgress(ProgressLayout.UNPACK_RUNTIME, 0);
         String finalRt_version = rt_version;
         sExecutorService.execute(() -> {
 
+            synchronized (MultiRTUtils.class) {
             try {
+                if (finalRt_version.equals(MultiRTUtils.readInternalRuntimeVersion("Internal"))) return;
                 MultiRTUtils.installRuntimeNamedBinpack(
                         am.open("components/jre/universal.tar.xz"),
                         am.open("components/jre/bin-" + archAsString(Tools.DEVICE_ARCHITECTURE) + ".tar.xz"),
@@ -54,6 +57,9 @@ public class AsyncAssetManager {
                 MultiRTUtils.postPrepare("Internal");
             }catch (IOException e) {
                 Log.e("JREAuto", "Internal JRE unpack failed", e);
+            } finally {
+                ProgressLayout.clearProgress(ProgressLayout.UNPACK_RUNTIME);
+            }
             }
         });
     }

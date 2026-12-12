@@ -105,7 +105,7 @@ public final class Tools {
 
     public static final Gson GLOBAL_GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    public static final String URL_HOME = "https://pojavlauncherteam.github.io";
+    public static final String URL_HOME = "https://rostfrolov2021-jpg.github.io/Starlight-Launcher/";
     public static String NATIVE_LIB_DIR;
     public static String DIR_DATA; //Initialized later to get context
     public static File DIR_CACHE;
@@ -1058,8 +1058,8 @@ public final class Tools {
                 return true; // fake match
             }
         }catch (IOException e) {
-            Log.i("SHA1","Fake-matching a hash due to a read error",e);
-            return true;
+            Log.w("SHA1", "Unreadable artifact must be downloaded again", e);
+            return false;
         }
     }
 

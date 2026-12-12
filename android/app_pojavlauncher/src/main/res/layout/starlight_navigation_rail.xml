@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="96dp" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="8dp" android:gravity="center_horizontal" android:background="#161A24">
+    <TextView android:layout_width="match_parent" android:layout_height="56dp" android:text="✦" android:textSize="30sp" android:textColor="#A891FF" android:gravity="center" />
+    <Button android:id="@+id/starlight_nav_instances" style="@style/StarlightNavButton" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/starlight_instances" />
+    <Button android:id="@+id/starlight_nav_catalog" style="@style/StarlightNavButton" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/starlight_catalog" />
+    <Button android:id="@+id/starlight_nav_settings" style="@style/StarlightNavButton" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/starlight_settings" />
+</LinearLayout>
