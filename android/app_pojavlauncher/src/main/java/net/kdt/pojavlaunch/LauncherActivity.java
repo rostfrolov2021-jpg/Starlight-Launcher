@@ -245,13 +245,6 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.observe(ProgressLayout.INSTALL_MODPACK);
         mProgressLayout.observe(ProgressLayout.AUTHENTICATE_MICROSOFT);
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        ContextExecutor.setActivity(this);
-        mInstallTracker.attach();
         new androidx.lifecycle.ViewModelProvider(this)
                 .get(net.kdt.pojavlaunch.updates.AndroidUpdateManager.class).checkOnStartup();
         if (savedInstanceState == null) {
@@ -261,6 +254,13 @@ public class LauncherActivity extends BaseActivity {
                             Toast.makeText(this, R.string.starlight_update_notice, Toast.LENGTH_LONG).show();
                     });
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ContextExecutor.setActivity(this);
+        mInstallTracker.attach();
     }
 
     private void updateStarlightNavigation(Fragment fragment) {
