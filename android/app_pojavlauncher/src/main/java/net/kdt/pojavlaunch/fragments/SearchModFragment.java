@@ -100,7 +100,26 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
 
-        searchMods(null);
+        android.widget.RadioGroup kind = view.findViewById(R.id.catalog_kind);
+        if (savedInstanceState != null) {
+            mSearchFilters.isModpack = savedInstanceState.getBoolean("packs", true);
+            mSearchFilters.mcVersion = savedInstanceState.getString("minecraft");
+            mSearchFilters.name = savedInstanceState.getString("query", "");
+        }
+        kind.check(mSearchFilters.isModpack ? R.id.catalog_packs : R.id.catalog_mods);
+        kind.setOnCheckedChangeListener((group, id) -> {
+            mSearchFilters.isModpack = id == R.id.catalog_packs;
+            searchMods(mSearchEditText.getText().toString());
+        });
+        mSearchEditText.setText(mSearchFilters.name);
+        searchMods(mSearchFilters.name);
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("packs", mSearchFilters.isModpack);
+        out.putString("minecraft", mSearchFilters.mcVersion);
+        out.putString("query", mSearchFilters.name);
     }
 
     @Override
@@ -123,11 +142,11 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
-                mStatusTextView.setText(R.string.search_modpack_error);
+                mStatusTextView.setText(R.string.starlight_catalog_error);
                 break;
             case ERROR_NO_RESULTS:
                 mStatusTextView.setTextColor(mDefaultTextColor);
-                mStatusTextView.setText(R.string.search_modpack_no_result);
+                mStatusTextView.setText(mSearchFilters.isModpack ? R.string.search_modpack_no_result : R.string.starlight_no_mods);
                 break;
         }
     }
@@ -135,7 +154,12 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private void searchMods(String name) {
         mSearchProgressBar.setVisibility(View.VISIBLE);
         mSearchFilters.name = name == null ? "" : name;
-        mModItemAdapter.performSearchQuery(mSearchFilters);
+        mSearchEditText.setHint(mSearchFilters.isModpack ? R.string.hint_search_modpack : R.string.starlight_mod_search);
+        SearchFilters query = new SearchFilters();
+        query.name = mSearchFilters.name;
+        query.mcVersion = mSearchFilters.mcVersion;
+        query.isModpack = mSearchFilters.isModpack;
+        mModItemAdapter.performSearchQuery(query);
     }
 
     private void displayFilterDialog() {

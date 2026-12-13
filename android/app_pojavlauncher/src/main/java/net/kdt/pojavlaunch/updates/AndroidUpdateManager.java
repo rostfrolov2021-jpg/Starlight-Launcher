@@ -31,9 +31,14 @@ public final class AndroidUpdateManager extends AndroidViewModel {
     private final MutableLiveData<State> state = new MutableLiveData<>(new State(Phase.IDLE, null, 0));
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final AtomicInteger generation = new AtomicInteger();
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private volatile HttpURLConnection connection;
     private volatile boolean busy;
     private boolean startupChecked;
+    // UI intent survives rotation while an update downloads.
+    boolean installRequested;
+    boolean awaitingInstallPermission;
+    long announcedVersion;
     public AndroidUpdateManager(@NonNull Application app) { super(app); }
     public LiveData<State> state() { return state; }
     public File apkFile() { return new File(getApplication().getCacheDir(), "updates/Starlight-Android-arm64.apk"); }
@@ -86,7 +91,7 @@ public final class AndroidUpdateManager extends AndroidViewModel {
         final int token = generation.incrementAndGet();
         state.setValue(new State(Phase.DOWNLOADING, update, 0));
         executor.execute(() -> {
-            File part = new File(apkFile().getPath() + ".part");
+            File part = new File(apkFile().getParentFile(), "pending.apk");
             try {
                 File folder = apkFile().getParentFile();
                 if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Cannot create update cache");
@@ -104,7 +109,12 @@ public final class AndroidUpdateManager extends AndroidViewModel {
                         if (count > update.size) throw new IOException("APK exceeds declared size");
                         output.write(buffer, 0, length); digest.update(buffer, 0, length);
                         int progress = (int) (count * 100 / update.size);
-                        if (progress != lastProgress) { lastProgress = progress; state.postValue(new State(Phase.DOWNLOADING, update, progress)); }
+                        if (progress != lastProgress) {
+                            lastProgress = progress;
+                            ui.post(() -> {
+                                if (generation.get() == token) state.setValue(new State(Phase.DOWNLOADING, update, progress));
+                            });
+                        }
                     }
                     output.getFD().sync();
                 } finally { request.disconnect(); }
@@ -120,6 +130,8 @@ public final class AndroidUpdateManager extends AndroidViewModel {
         });
     }
     public synchronized void cancel() {
+        installRequested = false;
+        awaitingInstallPermission = false;
         generation.incrementAndGet();
         HttpURLConnection request = connection;
         if (request != null) request.disconnect();
@@ -177,7 +189,14 @@ public final class AndroidUpdateManager extends AndroidViewModel {
         throw new IOException("Too many update redirects");
     }
     private void checkCancelled(int token) { if (generation.get() != token) throw new CancellationException(); }
-    private void finish(int token, State value) { if (generation.get() == token) { busy = false; state.postValue(value); } }
+    private void finish(int token, State value) {
+        ui.post(() -> {
+            if (generation.get() != token) return;
+            busy = false;
+            connection = null;
+            state.setValue(value);
+        });
+    }
     private void fail(int token, Exception error) {
         Log.w("StarlightUpdate", "Update operation failed", error);
         finish(token, new State(Phase.ERROR, null, 0));

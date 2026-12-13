@@ -13,7 +13,7 @@
 3. `Tools` готовит Minecraft/JVM arguments, classpath и natives.
 4. `JREUtils`, `VMLauncher` и `jni/jre_launcher.c` загружают JVM через JNI. LWJGL, OpenGL/GLES renderer, звук и ввод остаются Pojav-компонентами.
 5. `MainActivity`, `MinecraftGLSurface`, `CustomControlsActivity` и `customcontrols/` управляют игрой и раскладками экранных кнопок. Их раскладки не заменены оболочкой.
-6. `FabriclikeDownloadTask`, `ForgeDownloadTask`, `JavaGUILauncherActivity` и `forge_installer` устанавливают загрузчики в Android runtime. Каталог использует исходные Modrinth/CurseForge adapters Pojav; CurseForge требует настроенный ключ, Modrinth работает без него. Исходные ограничения аккаунтов сохранены.
+6. `FabriclikeDownloadTask`, `ForgeDownloadTask`, `JavaGUILauncherActivity` и `forge_installer` устанавливают загрузчики в Android runtime. Каталог доступен и с локальным профилем. Для модпаков используются Modrinth и, при наличии ключа, CurseForge. Для отдельных модов `ModFiles` выбирает основной JAR Modrinth, а `SingleModInstaller` проверяет контрольную сумму и архив перед сохранением в mods активного профиля. Зависимости устанавливаются вручную. Проверки аккаунта при запуске игры сохранены.
 
 В `Tools.compareSHA1` ошибка чтения больше не считается совпадением хеша. Непрочитанный файл подлежит повторной загрузке.
 

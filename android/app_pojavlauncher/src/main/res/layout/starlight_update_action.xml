@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingLeft="16dp" android:paddingRight="16dp"
+    android:paddingTop="8dp" android:paddingBottom="8dp">
+    <TextView android:id="@android:id/title" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
+        android:padding="10dp" android:fontFamily="sans-serif-medium" android:textSize="16sp"
+        android:duplicateParentState="true" android:textColor="@color/starlight_action_text"
+        android:background="@drawable/starlight_update_button"/>
+    <TextView android:id="@android:id/summary" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingTop="5dp" android:textSize="13sp"
+        android:textColor="@color/secondary_text"/>
+</LinearLayout>

@@ -104,6 +104,9 @@ public class ApiHandler {
     }
 
     private static void addHeaders(HttpURLConnection connection, Map<String, String> headers) {
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        connection.setRequestProperty("User-Agent", "rostfrolov2021-jpg/Starlight-Launcher/Android");
         if(headers != null) {
             for(String key : headers.keySet())
                 connection.addRequestProperty(key, headers.get(key));

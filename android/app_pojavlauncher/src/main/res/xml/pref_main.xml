@@ -60,8 +60,13 @@
     <PreferenceCategory android:title="@string/starlight_updates">
         <SwitchPreference android:key="starlight_auto_update" android:defaultValue="true"
             android:title="@string/starlight_update_auto" android:summary="@string/starlight_update_auto_summary"/>
-        <Preference android:key="starlight_update" android:title="@string/starlight_update_check"
+        <Preference android:key="starlight_update" android:layout="@layout/starlight_update_action"
+            android:title="@string/starlight_update_check"
             android:summary="@string/starlight_update_description"/>
+        <Preference android:key="starlight_install_update" android:layout="@layout/starlight_update_action"
+            android:title="@string/starlight_update_install" android:enabled="false"/>
+        <Preference android:key="starlight_cancel_update" android:title="@android:string/cancel"
+            app:isPreferenceVisible="false"/>
     </PreferenceCategory>
 
     <Preference

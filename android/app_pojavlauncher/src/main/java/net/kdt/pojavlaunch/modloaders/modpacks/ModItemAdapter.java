@@ -76,6 +76,9 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             mTaskInProgress = null;
         }
         this.mSearchFilters = searchFilters;
+        mModItems = MOD_ITEMS_EMPTY;
+        mCurrentResult = null;
+        notifyDataSetChanged();
         this.mLastPage = false;
         mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, null))
                 .startOnExecutor(PojavApplication.sExecutorService);
@@ -175,10 +178,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedSpinner = mExtendedLayout.findViewById(R.id.mod_extended_version_spinner);
                     mExtendedErrorTextView = mExtendedLayout.findViewById(R.id.mod_extended_error_textview);
 
-                    mExtendedButton.setOnClickListener(v1 -> mModpackApi.handleInstallation(
-                            mExtendedButton.getContext().getApplicationContext(),
-                            mModDetail,
-                            mExtendedSpinner.getSelectedItemPosition()));
+                    mExtendedButton.setOnClickListener(v1 -> {
+                        int selected = mExtendedSpinner.getSelectedItemPosition();
+                        if (mModDetail == null || selected < 0 || selected >= mModDetail.versionUrls.length) return;
+                        if (mModDetail.isModpack) mModpackApi.handleInstallation(
+                                v1.getContext().getApplicationContext(), mModDetail, selected);
+                        else SingleModInstaller.start(v1.getContext(), mModDetail, selected);
+                    });
                     mExtendedSpinner.setAdapter(mLoadingAdapter);
                 } else {
                     if(isExtended()) closeDetailedView();
@@ -192,14 +198,14 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                      * The reason is simple: multithreading is difficult as hell to manage
                      * Let me explain:
                      */
+                    ModItem requested = mModItem;
                     mExtensionFuture = new SelfReferencingFuture(myFuture -> {
                         /*
                          * While we are sitting in the function below doing networking, the view might have already gotten recycled.
                          * If we didn't use a Future, we would have extended a ViewHolder with completely unrelated content
                          * or with an error that has never actually happened
                          */
-                        mModDetail = mModpackApi.getModDetails(mModItem);
-                        System.out.println(mModDetail);
+                        ModDetail details = readDetails(requested);
                         Tools.runOnUiThread(() -> {
                             /*
                              * Once we enter here, the state we're in is already defined - no view shuffling can happen on the UI
@@ -207,7 +213,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                              * we were supposed to have no longer makes sense, so we return and do not alter the state (since we might
                              * alter the state of an unrelated item otherwise)
                              */
-                            if(myFuture.isCancelled()) return;
+                            if(myFuture.isCancelled() || requested != mModItem) return;
+                            mModDetail = details;
                             /*
                              * We do not null the future before returning since this field might already belong to a different item with its
                              * own Future, which we don't want to interfere with.
@@ -248,6 +255,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
 
             mModItem = item;
+            mIconView.setImageResource(R.mipmap.ic_launcher);
             // here the previous reference to the image receiver will disappear
             mImageReceiver = bm->{
                 mImageReceiver = null;
@@ -256,7 +264,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 drawable.setCornerRadius(mCornerDimensionCache * bm.getHeight());
                 mIconView.setImageDrawable(drawable);
             };
-            mIconCache.getImage(mImageReceiver, mModItem.getIconCacheTag(), mModItem.imageUrl);
+            if (mModItem.imageUrl != null && !mModItem.imageUrl.isEmpty())
+                mIconCache.getImage(mImageReceiver, mModItem.getIconCacheTag(), mModItem.imageUrl);
             mSourceView.setImageResource(getSourceDrawable(item.apiSource));
             mTitle.setText(item.title);
             mDescription.setText(item.description);
@@ -268,14 +277,16 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         /** Display extended info/interaction about a modpack */
         private void setStateDetailed(ModDetail detailedItem) {
-            if(detailedItem != null) {
+            if(detailedItem != null && detailedItem.versionNames.length > 0) {
+                if (detailedItem.isModpack) mExtendedButton.setText(R.string.generic_install);
+                else mExtendedButton.setText(SingleModInstaller.label(mExtendedButton.getContext()));
                 setInstallEnabled(true);
                 mExtendedErrorTextView.setVisibility(View.GONE);
                 mVersionAdapter.setObjects(Arrays.asList(detailedItem.versionNames));
                 mExtendedSpinner.setAdapter(mVersionAdapter);
             } else {
-                closeDetailedView();
                 setInstallEnabled(false);
+                mExtendedErrorTextView.setText(R.string.starlight_mod_versions_error);
                 mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 mExtendedSpinner.setAdapter(null);
                 mVersionAdapter.setObjects(null);
@@ -347,10 +358,12 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private class SearchApiTask implements SelfReferencingFuture.FutureInterface {
         private final SearchFilters mSearchFilters;
         private final SearchResult mPreviousResult;
+        private final ModItem[] previousItems;
 
         private SearchApiTask(SearchFilters searchFilters, SearchResult previousResult) {
             this.mSearchFilters = searchFilters;
             this.mPreviousResult = previousResult;
+            previousItems = mModItems;
         }
 
         @SuppressLint("NotifyDataSetChanged")
@@ -359,21 +372,21 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             SearchResult result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
             ModItem[] resultModItems = result != null ? result.results : null;
             if(resultModItems != null && resultModItems.length != 0 && mPreviousResult != null) {
-                ModItem[] newModItems = new ModItem[resultModItems.length + mModItems.length];
-                System.arraycopy(mModItems, 0, newModItems, 0, mModItems.length);
-                System.arraycopy(resultModItems, 0, newModItems, mModItems.length, resultModItems.length);
+                ModItem[] newModItems = new ModItem[resultModItems.length + previousItems.length];
+                System.arraycopy(previousItems, 0, newModItems, 0, previousItems.length);
+                System.arraycopy(resultModItems, 0, newModItems, previousItems.length, resultModItems.length);
                 resultModItems = newModItems;
             }
             ModItem[] finalModItems = resultModItems;
             Tools.runOnUiThread(() -> {
-                if(myFuture.isCancelled()) return;
+                if(myFuture.isCancelled() || mSearchFilters != ModItemAdapter.this.mSearchFilters) return;
                 mTaskInProgress = null;
                 if(finalModItems == null) {
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_INTERNAL);
                 }else if(finalModItems.length == 0) {
                     if(mPreviousResult != null) {
                         mLastPage = true;
-                        notifyItemChanged(mModItems.length);
+                        notifyItemRemoved(mModItems.length);
                         mSearchResultCallback.onSearchFinished();
                         return;
                     }
@@ -391,12 +404,20 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     int prevLength = mModItems.length;
                     mModItems = finalModItems;
                     notifyItemChanged(prevLength);
-                    notifyItemRangeInserted(prevLength+1, mModItems.length);
+                    notifyItemRangeInserted(prevLength+1, mModItems.length - prevLength);
                 }else {
                     mModItems = finalModItems;
                     notifyDataSetChanged();
                 }
             });
+        }
+    }
+
+    private ModDetail readDetails(ModItem item) {
+        try { return mModpackApi.getModDetails(item); }
+        catch (RuntimeException e) {
+            android.util.Log.w("StarlightCatalog", "Invalid version response", e);
+            return null;
         }
     }
 

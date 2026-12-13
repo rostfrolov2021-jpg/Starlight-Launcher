@@ -29,7 +29,8 @@ public class CommonApi implements ModpackApi {
     public CommonApi(String curseforgeApiKey) {
         mCurseforgeApi = new CurseforgeApi(curseforgeApiKey);
         mModrinthApi = new ModrinthApi();
-        mModpackApis = new ModpackApi[]{mModrinthApi, mCurseforgeApi};
+        mModpackApis = curseforgeApiKey == null || curseforgeApiKey.trim().isEmpty() || "DUMMY".equals(curseforgeApiKey)
+                ? new ModpackApi[]{mModrinthApi} : new ModpackApi[]{mModrinthApi, mCurseforgeApi};
     }
 
     @Override
@@ -43,6 +44,7 @@ public class CommonApi implements ModpackApi {
 
         Future<?>[] futures = new Future<?>[mModpackApis.length];
         for(int i = 0; i < mModpackApis.length; i++) {
+            if (!searchFilters.isModpack && mModpackApis[i] != mModrinthApi) continue;
             // If there is an array and its length is zero, this means that we've exhausted the results for this
             // search query and we don't need to actually do the search
             if(results[i] != null && results[i].results.length == 0) continue;

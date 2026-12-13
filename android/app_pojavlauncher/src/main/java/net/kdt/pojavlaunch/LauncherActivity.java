@@ -221,11 +221,6 @@ public class LauncherActivity extends BaseActivity {
                 Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
         });
         findViewById(R.id.starlight_nav_catalog).setOnClickListener(v -> {
-            // Retain the same account requirement as Pojav's modpack installation entry point.
-            if (Tools.isLocalProfile(this) || Tools.isDemoProfile(this)) {
-                Toast.makeText(this, R.string.toast_not_available_demo, Toast.LENGTH_LONG).show();
-                return;
-            }
             if (!(fragmentManager.findFragmentById(R.id.container_fragment) instanceof SearchModFragment))
                 Tools.swapFragment(this, SearchModFragment.class, SearchModFragment.TAG, null);
         });
@@ -247,13 +242,7 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
         new androidx.lifecycle.ViewModelProvider(this)
                 .get(net.kdt.pojavlaunch.updates.AndroidUpdateManager.class).checkOnStartup();
-        if (savedInstanceState == null) {
-            new androidx.lifecycle.ViewModelProvider(this).get(net.kdt.pojavlaunch.updates.AndroidUpdateManager.class)
-                    .state().observe(this, update -> {
-                        if (update.phase == net.kdt.pojavlaunch.updates.AndroidUpdateManager.Phase.AVAILABLE)
-                            Toast.makeText(this, R.string.starlight_update_notice, Toast.LENGTH_LONG).show();
-                    });
-        }
+        net.kdt.pojavlaunch.updates.UpdatePreferences.observeActivity(this);
     }
 
     @Override
@@ -267,6 +256,12 @@ public class LauncherActivity extends BaseActivity {
         findViewById(R.id.starlight_nav_instances).setSelected(fragment == null || fragment instanceof MainMenuFragment);
         findViewById(R.id.starlight_nav_catalog).setSelected(fragment instanceof SearchModFragment);
         findViewById(R.id.starlight_nav_settings).setSelected(fragment instanceof LauncherPreferenceFragment);
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        net.kdt.pojavlaunch.updates.UpdatePreferences.onResume(this);
     }
 
     @Override

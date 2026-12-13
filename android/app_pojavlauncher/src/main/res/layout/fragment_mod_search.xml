@@ -28,6 +28,17 @@
 
 
         >
+        <RadioGroup android:id="@+id/catalog_kind" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent">
+            <RadioButton android:id="@+id/catalog_packs" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp"
+                android:text="@string/starlight_modpacks"/>
+            <RadioButton android:id="@+id/catalog_mods" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp"
+                android:text="@string/starlight_mods"/>
+        </RadioGroup>
         <!-- Search text -->
         <EditText
             android:id="@+id/search_mod_edittext"
@@ -41,7 +52,7 @@
             android:hint="@string/hint_search_modpack"
             android:inputType="textPersonName"
             android:paddingHorizontal="@dimen/padding_heavy"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/catalog_kind"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@id/search_mod_filter"
             />
