@@ -33,7 +33,6 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private bool disposed;
     private LauncherSettings settings = new();
     private bool vaultUnlocked;
-    private string? incomingVoiceSecret;
     private readonly SemaphoreSlim actionGate = new(1);
     private readonly Queue<string> logLines = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> pendingLogs = new();
@@ -73,7 +72,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private LocalServer? selectedServer;
     public LocalServer? SelectedServer { get => selectedServer; set { this.RaiseAndSetIfChanged(ref selectedServer, value); ReadServerPanel(); } }
     private Friend? selectedFriend;
-    public Friend? SelectedFriend { get => selectedFriend; set => this.RaiseAndSetIfChanged(ref selectedFriend, value); }
+    public Friend? SelectedFriend { get => selectedFriend; set { this.RaiseAndSetIfChanged(ref selectedFriend, value); ShowConversation(); } }
     private string chat = UiText.T("Сообщения видны только участникам беседы и не сохраняются сервером.");
     public string Chat { get => chat; set => this.RaiseAndSetIfChanged(ref chat, value); }
     private string socialStatus = UiText.T("Не подключено");
@@ -105,10 +104,12 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public string SocialName { get; set; } = "";
     public string SocialPassword { get; set; } = "";
     private string friendName = "";
-    public string FriendName { get => friendName; set { this.RaiseAndSetIfChanged(ref friendName, value ?? ""); friendSearchTimer.Stop(); FriendSearchResults.Clear(); SelectedSearchUser = null; if (friendName.Trim().Length >= 3) friendSearchTimer.Start(); else FriendSearchStatus = UiText.T("Поиск по первым трём буквам имени."); } }
+    public string FriendName { get => friendName; set { this.RaiseAndSetIfChanged(ref friendName, value ?? ""); friendSearchTimer.Stop(); FriendSearchResults.Clear(); SelectedSearchUser = null; if (friendName.Trim().Length >= 3) friendSearchTimer.Start(); else FriendSearchStatus = UiText.T("От трёх символов ника или полный ID."); } }
     public string MessageText { get; set; } = "";
-    public string? SelectedGroup { get; set; }
-    public bool SendToGroup { get; set; }
+    private string? selectedGroup;
+    public string? SelectedGroup { get => selectedGroup; set { this.RaiseAndSetIfChanged(ref selectedGroup, value); ShowConversation(); } }
+    private bool sendToGroup;
+    public bool SendToGroup { get => sendToGroup; set { this.RaiseAndSetIfChanged(ref sendToGroup, value); ShowConversation(); } }
     public decimal NatPort { get; set; } = 5089;
     public AsyncCommand CreateInstance { get; }
     public AsyncCommand Launch { get; }
@@ -173,27 +174,24 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         StopServer = Command(async ct => { await StopSharingAsync(ct); if (serverProcess is { HasExited: false }) await ServerService.StopAsync(serverProcess, ct); });
         ShareServer = Command(ShareServerAsync); StopSharing = Command(StopSharingAsync);
         SaveSettings = Command(SaveSettingsAsync);
-        ConnectSocial = Command(ct => ConnectAsync(false, ct)); RegisterSocial = Command(ct => ConnectAsync(true, ct));
-        AddFriend = SocialCommand(async ct => { await social.RequestFriendAsync(FriendName, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Заявка отправлена. Друг увидит её после входа в этот же сервис."); });
+        ConnectSocial = SocialCommand(ct => ConnectAsync(false, ct)); RegisterSocial = SocialCommand(ct => ConnectAsync(true, ct));
+        AddFriend = SocialCommand(async ct => { await social.RequestFriendAsync(SelectedSearchUser?.Id ?? FriendName, ct); FriendName = ""; await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Заявка отправлена. Друг увидит её после входа в этот же сервис."); });
         AcceptFriend = SocialCommand(async ct => { var friend = RequireFriend(); if (!friend.Pending) throw new InvalidOperationException(UiText.T("Выберите входящую заявку.")); await social.RequireHub().InvokeAsync("AcceptFriend", friend.Id, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Друг добавлен. Теперь можно общаться."); });
         RemoveFriend = SocialCommand(async ct => { await social.RequireHub().InvokeAsync("RemoveFriend", RequireFriend().Id, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Друг или заявка удалены."); });
         RefreshFriends = new(RefreshFriendsSafelyAsync);
         SendMessage = SocialCommand(async ct => { var friend = SendToGroup ? null : RequireFriend(); if (friend is { Pending: true } or { Outgoing: true }) throw new InvalidOperationException(UiText.T("Сначала примите заявку в друзья.")); var target = SendToGroup ? SelectedGroup ?? throw new InvalidOperationException(UiText.T("Выберите группу.")) : friend!.Id; await social.RequireHub().InvokeAsync("SendMessage", target, MessageText, ct); MessageText = ""; this.RaisePropertyChanged(nameof(MessageText)); });
         CreateGroup = SocialCommand(async ct => { var id = await social.RequireHub().InvokeAsync<string>("CreateGroup", Friends.Where(f => !f.Pending && !f.Outgoing).Select(f => f.Id).ToArray(), ct); SelectedGroup = id; this.RaisePropertyChanged(nameof(SelectedGroup)); });
         JoinFriend = Command(JoinFriendAsync);
-        CallFriend = Command(async ct => {
-            var secret = VoiceService.NewSecret(); await social.RequireHub().InvokeAsync("VoiceOffer", RequireFriend().Id, "", secret, ct);
-            await voice.StartAsync(social.BaseUri!.Host, (int)NatPort, secret, true, ct);
+        InitializeConversations();
+        CallFriend = SocialCommand(StartCallAsync);
+        AcceptCall = SocialCommand(async ct => {
+            if (Incoming) await social.RequireHub().InvokeAsync("AnswerCall", call!.Id, ct);
         });
-        AcceptCall = Command(async ct => { var secret = incomingVoiceSecret ?? throw new InvalidOperationException(UiText.T("Нет входящего вызова.")); await voice.StartAsync(social.BaseUri!.Host, (int)NatPort, secret, false, ct); incomingVoiceSecret = null; });
-        EndCall = Command(async _ => { await voice.DisposeAsync(); incomingVoiceSecret = null; VoiceStatus = UiText.T("Вызов завершён"); });
+        EndCall = Command(_ => FinishCallAsync("Вызов завершён", true));
         OpenData = Command(_ => { Shell.Open(paths.Root); return Task.CompletedTask; });
-        social.Message += message => Dispatcher.UIThread.Post(() => { Chat += $"\n[{message.At.ToLocalTime():HH:mm}] {message.Name}: {message.Text}"; if (Chat.Length > 60000) Chat = Chat[^50000..]; });
         social.FriendsChanged += () => Dispatcher.UIThread.Post(() => { _ = RefreshFriendsSafelyAsync(); });
         social.GroupCreated += id => Dispatcher.UIThread.Post(() => { if (!Groups.Contains(id)) Groups.Add(id); });
-        social.VoiceOffer += (from, _, secret) => Dispatcher.UIThread.Post(() => { incomingVoiceSecret = secret; VoiceStatus = UiText.T("Входящий вызов от ") + (Friends.FirstOrDefault(f => f.Id == from)?.Name ?? from); });
         social.Notice += text => Dispatcher.UIThread.Post(() => SocialStatus = text);
-        voice.Status += text => Dispatcher.UIThread.Post(() => VoiceStatus = text);
         modDebounce.Tick += (_, _) => { modDebounce.Stop(); try { RefreshMods(); } catch (IOException e) { AppendLog(e.Message); } };
         logTimer.Tick += (_, _) => { var any = false; while (pendingLogs.TryDequeue(out var line)) { any = true; logLines.Enqueue(line); if (logLines.Count > 500) logLines.Dequeue(); } if (any) Logs = string.Join(Environment.NewLine, logLines); };
         logTimer.Start();
@@ -281,8 +279,12 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     }
     private async Task ConnectAsync(bool register, CancellationToken ct)
     {
+        if (social.Connected) return;
+        ClearConversations();
         SocialStatus = register ? UiText.T("Создаю аккаунт Starlight…") : UiText.T("Подключаю аккаунт Starlight…");
-        try { await EnsureSocialServiceAsync(ct); social.NatPort = (int)NatPort; await social.ConnectAsync(SocialUrl, SocialName, SocialPassword, register, ct); SocialStatus = UiText.F($"Вход выполнен: {social.Session!.Name} · ID {social.Session.Id}"); await LoadFriendsAsync(ct); }
+        try { await EnsureSocialServiceAsync(ct); social.NatPort = (int)NatPort; await social.ConnectAsync(SocialUrl, SocialName, SocialPassword, register, ct); SocialStatus = $"Вход выполнен · {social.Session!.Name}";
+            SocialPassword = ""; this.RaisePropertyChanged(nameof(SocialPassword));
+            AccountChanged(); await LoadFriendsAsync(ct); }
         catch (Exception e) { SocialStatus = e is OperationCanceledException ? UiText.T("Подключение отменено") : e.Message; throw; }
     }
     private async Task LoadFriendsAsync(CancellationToken ct)
@@ -290,10 +292,10 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         await friendsGate.WaitAsync(ct);
         try
         {
-            var list = await social.FriendsAsync(ct); var selected = SelectedFriend?.Id;
+            var session = social.Session; var list = await social.FriendsAsync(ct); if (session != social.Session) return; var selected = SelectedFriend?.Id;
             var oldRequests = Friends.Where(f => f.Pending).Select(f => f.Id).ToHashSet();
             Friends.Clear(); foreach (var f in list.OrderByDescending(f => f.Pending).ThenBy(f => f.Outgoing).ThenBy(f => f.Name)) Friends.Add(f);
-            SelectedFriend = Friends.FirstOrDefault(f => f.Id == selected); this.RaisePropertyChanged(nameof(SelectedFriend));
+            SelectedFriend = Friends.FirstOrDefault(f => f.Id == selected) ?? Friends.FirstOrDefault(f => !f.Pending && !f.Outgoing); this.RaisePropertyChanged(nameof(SelectedFriend));
             if (list.Any(f => f.Pending && !oldRequests.Contains(f.Id))) FriendActionStatus = UiText.T("Есть новая заявка в друзья. Выберите её и нажмите «Принять».");
             this.RaisePropertyChanged(nameof(SocialIdentity)); this.RaisePropertyChanged(nameof(SocialScope));
         }

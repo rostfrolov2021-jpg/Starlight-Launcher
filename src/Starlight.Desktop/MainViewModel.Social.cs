@@ -17,8 +17,7 @@ public sealed partial class MainViewModel
     public bool HasFriendSearchResults => FriendSearchResults.Count > 0;
     private SocialUser? selectedSearchUser;
     public SocialUser? SelectedSearchUser { get => selectedSearchUser; set { this.RaiseAndSetIfChanged(ref selectedSearchUser, value); } }
-    public AsyncCommand AddSearchFriend { get; private set; } = null!;
-    private string friendSearchStatus = UiText.T("Поиск по первым трём буквам имени.");
+    private string friendSearchStatus = UiText.T("От трёх символов ника или полный ID.");
     public string FriendSearchStatus { get => UiText.T(friendSearchStatus); set => this.RaiseAndSetIfChanged(ref friendSearchStatus, value); }
     private string friendActionStatus = UiText.T("Добавляйте друзей по имени аккаунта Starlight или ID.");
     public string FriendActionStatus { get => UiText.T(friendActionStatus); set => this.RaiseAndSetIfChanged(ref friendActionStatus, value); }
@@ -33,11 +32,6 @@ public sealed partial class MainViewModel
         FriendSearchResults.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(HasFriendSearchResults));
         ConnectOfficialSocial = Command(async ct => { await DiscoverOfficialSocialAsync(true, ct); });
         friendSearchTimer.Tick += (_, _) => { friendSearchTimer.Stop(); _ = SearchFriendsSafelyAsync(); };
-        AddSearchFriend = SocialCommand(async ct => {
-            var user = SelectedSearchUser ?? throw new InvalidOperationException(UiText.T("Выберите пользователя в результатах поиска."));
-            await social.RequestFriendAsync(user.Id, ct); await LoadFriendsAsync(ct);
-            FriendActionStatus = UiText.T("Заявка отправлена: ") + user.Name;
-        });
         CopySocialId = SocialCommand(async _ => { var id = social.Session?.Id ?? throw new InvalidOperationException(UiText.T("Сначала войдите в аккаунт Starlight.")); if (CopyText != null) await CopyText(id); FriendActionStatus = UiText.T("Ваш ID скопирован."); });
         friendsTimer.Tick += (_, _) => { if (!disposed && social.Connected && friendsGate.CurrentCount > 0) _ = RefreshFriendsSafelyAsync(); };
         friendsTimer.Start();
@@ -49,7 +43,12 @@ public sealed partial class MainViewModel
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            var endpoint = await SocialDiscovery.ResolveAsync(http, timeout.Token);
+            Uri? endpoint;
+            try { endpoint = await SocialDiscovery.ResolveAsync(http, timeout.Token); }
+            catch (Exception e) when (!ct.IsCancellationRequested && e is HttpRequestException or OperationCanceledException)
+            {
+                endpoint = new Uri("https://starlight-social.onrender.com/");
+            }
             if (endpoint == null) { if (requested) FriendActionStatus = UiText.T("Общий сервис ещё не опубликован владельцем. Сейчас доступен локальный режим."); return; }
             // Keep the shared address even when the host is temporarily down; never create a second local account silently.
             SocialUrl = endpoint.AbsoluteUri; linkedService = SocialUrl;
@@ -73,10 +72,13 @@ public sealed partial class MainViewModel
                 if (disposed || query != FriendName.Trim()) return;
                 if (!social.Connected) { FriendSearchStatus = UiText.T("Войдите в Starlight, чтобы искать друзей."); return; }
                 FriendSearchStatus = UiText.T("Поиск…");
+                var session = social.Session;
                 var found = await social.SearchUsersAsync(query, lifetime.Token);
-                if (query != FriendName.Trim()) return;
+                if (session != social.Session || query != FriendName.Trim()) return;
                 FriendSearchResults.Clear(); foreach (var user in found) FriendSearchResults.Add(user);
-                FriendSearchStatus = found.Length > 0 ? UiText.T("Выберите пользователя и отправьте заявку.") : UiText.T("Совпадений нет в этом сервисе друзей.");
+                SelectedSearchUser = found.FirstOrDefault(u => u.Name.Equals(query, StringComparison.OrdinalIgnoreCase) ||
+                    (Guid.TryParse(query, out var guid) && guid.ToString("N") == u.Id));
+                FriendSearchStatus = SelectedSearchUser != null ? "Найден аккаунт · " + SelectedSearchUser.Name : found.Length > 0 ? UiText.T("Выберите пользователя и отправьте заявку.") : UiText.T("Совпадений нет в этом сервисе друзей.");
             }
             finally { friendSearchGate.Release(); }
         }
@@ -95,6 +97,6 @@ public sealed partial class MainViewModel
         try { if (!disposed && social.Connected) await LoadFriendsAsync(lifetime.Token); }
         catch (OperationCanceledException) { }
         catch (Exception error) { FriendActionStatus = SocialClient.FriendlyError(error); }
-        this.RaisePropertyChanged(nameof(SocialIdentity)); this.RaisePropertyChanged(nameof(SocialScope));
+        AccountChanged();
     }
 }

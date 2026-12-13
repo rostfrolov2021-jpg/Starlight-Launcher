@@ -156,6 +156,7 @@ else if (args.Length > 0)
     await bob.RequireHub().InvokeAsync("AcceptFriend", alice.Session!.Id, ct);
     Check((await alice.FriendsAsync(ct)).Single().Id == bob.Session.Id, "friend request acceptance persisted");
     Check((await alice.FriendsAsync(ct)).All(f => !f.Pending && !f.Outgoing) && (await bob.FriendsAsync(ct)).All(f => !f.Pending && !f.Outgoing), "accepting reciprocal requests clears both pending states");
+    await SocialFlowTests.RunAsync(alice, bob, stranger, password, ct);
     var received = new TaskCompletionSource<ChatMessage>(); bob.Message += m => received.TrySetResult(m);
     await alice.RequireHub().InvokeAsync("SendMessage", bob.Session.Id, "hello", ct);
     Check((await received.Task.WaitAsync(TimeSpan.FromSeconds(5), ct)).Text == "hello", "SignalR direct message");

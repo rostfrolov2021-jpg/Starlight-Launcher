@@ -11,6 +11,11 @@ using Starlight.Server;
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 32 * 1024);
 builder.Services.AddSingleton<SocialStore>();
+builder.Services.AddSingleton<VoiceCalls>();
+builder.Services.AddHostedService(s => s.GetRequiredService<VoiceCalls>());
+builder.Services.AddCors(o => o.AddPolicy("website", p => p
+    .WithOrigins("https://rostfrolov2021-jpg.github.io")
+    .WithMethods("GET", "POST").WithHeaders("Content-Type", "Authorization")));
 builder.Services.AddSingleton<AccountStorage>();
 builder.Services.AddSingleton<RelayRooms>();
 builder.Services.AddSingleton<NatMediator>();
@@ -27,8 +32,10 @@ builder.Services.AddRateLimiter(o => {
 });
 var app = builder.Build();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
+app.UseCors();
 app.UseRateLimiter();
 app.Use(async (context, next) => {
+    if (context.Request.Path.StartsWithSegments("/auth")) context.Response.Headers.CacheControl = "no-store";
     if (context.Request.Path.StartsWithSegments("/hub") || context.Request.Path.StartsWithSegments("/relay"))
     {
         var token = context.Request.Headers.Authorization.ToString();
@@ -44,10 +51,22 @@ app.MapClientApi();
 app.MapPost("/auth/register", async (SocialLogin login, SocialStore store) => {
     try { return Results.Ok(await store.RegisterAsync(login)); }
     catch (ArgumentException e) { return Results.BadRequest(new { error = e.Message }); }
-}).RequireRateLimiting("auth");
+}).RequireCors("website").RequireRateLimiting("auth");
 app.MapPost("/auth/login", async (SocialLogin login, SocialStore store) => {
     var session = await store.LoginAsync(login); return session == null ? Results.Unauthorized() : Results.Ok(session);
-}).RequireRateLimiting("auth");
+}).RequireCors("website").RequireRateLimiting("auth");
+static string WebToken(HttpRequest request)
+{
+    var value = request.Headers.Authorization.ToString();
+    return value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? value[7..] : "";
+}
+app.MapGet("/auth/me", (HttpRequest request, SocialStore store) =>
+    store.Authenticate(WebToken(request)) is { } user ? Results.Ok(new SocialUser(user.Id, user.Name)) : Results.Unauthorized()
+).RequireCors("website");
+app.MapPost("/auth/logout", (HttpRequest request, SocialStore store) => {
+    store.Revoke(WebToken(request));
+    return Results.NoContent();
+}).RequireCors("website");
 app.MapHub<SocialHub>("/hub");
 app.Map("/relay/{room}/{stream}/{role}", RelayRooms.HandleAsync);
 await app.Services.GetRequiredService<SocialStore>().InitializeAsync();
@@ -65,6 +84,7 @@ namespace Starlight.Server
         public ConcurrentDictionary<string, Presence> Online { get; } = new();
         public SocialStore(AccountStorage storage) { this.storage = storage; }
         public async Task InitializeAsync() => users = await storage.LoadAsync();
+        public void Revoke(string token) => tokens.TryRemove(token, out _);
         public User? Authenticate(string token)
         {
             if (!tokens.TryGetValue(token, out var value)) return null;
@@ -103,9 +123,14 @@ namespace Starlight.Server
         public SocialUser[] Search(string from, string prefix)
         {
             prefix = (prefix ?? "").Trim();
+            var snapshot = Volatile.Read(ref users);
+            if (Guid.TryParse(prefix, out var guid))
+                return snapshot.TryGetValue(guid.ToString("N"), out var exact) && exact.Id != from
+                    ? [new SocialUser(exact.Id, exact.Name)] : [];
             if (!Regex.IsMatch(prefix, "^[A-Za-z0-9_]{3,24}$")) return [];
-            return Volatile.Read(ref users).Values.Where(u => u.Id != from && u.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(u => u.Name, StringComparer.OrdinalIgnoreCase).Take(20).Select(u => new SocialUser(u.Id, u.Name)).ToArray();
+            return snapshot.Values.Where(u => u.Id != from && u.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(u => u.Name.Equals(prefix, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase).Take(20).Select(u => new SocialUser(u.Id, u.Name)).ToArray();
         }
         public async Task<string> RequestAsync(string from, string name)
         {

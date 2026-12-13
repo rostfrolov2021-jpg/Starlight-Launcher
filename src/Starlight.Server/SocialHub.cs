@@ -4,17 +4,18 @@ using Starlight.Domain;
 
 namespace Starlight.Server;
 
-public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator nat) : Hub
+public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator nat, VoiceCalls calls) : Hub
 {
     private static readonly ConcurrentDictionary<string, HashSet<string>> GroupsMembers = new();
     private string Id => Context.UserIdentifier ?? throw new HubException("Требуется авторизация.");
     public override async Task OnConnectedAsync()
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, Id); store.Online[Id] = new("В сети"); await NotifyAsync(); await base.OnConnectedAsync();
+        await Groups.AddToGroupAsync(Context.ConnectionId, Id); calls.Connect(Id, Context.ConnectionId); await NotifyAsync(); await base.OnConnectedAsync();
     }
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        store.Online.TryRemove(Id, out _); rooms.RemoveOwner(Id); await NotifyAsync(); await base.OnDisconnectedAsync(exception);
+        if (calls.Disconnect(Id, Context.ConnectionId)) rooms.RemoveOwner(Id);
+        await calls.End(Id, Context.ConnectionId); await NotifyAsync(); await base.OnDisconnectedAsync(exception);
     }
     public Friend[] Friends()
     {
@@ -26,7 +27,7 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
     public async Task RequestFriend(string name) { var other = await store.RequestAsync(Id, name); await Clients.Groups(Id, other).SendAsync("FriendsChanged"); }
     public SocialUser[] SearchUsers(string prefix) => store.Search(Id, prefix);
     public async Task AcceptFriend(string other) { await store.AcceptAsync(Id, other); await Clients.Groups(Id, other).SendAsync("FriendsChanged"); }
-    public async Task RemoveFriend(string other) { await store.RemoveAsync(Id, other); await Clients.Groups(Id, other).SendAsync("FriendsChanged"); }
+    public async Task RemoveFriend(string other) { await store.RemoveAsync(Id, other); await calls.End(Id, null, removed: other); await Clients.Groups(Id, other).SendAsync("FriendsChanged"); }
     public async Task SetPresence(Presence presence)
     {
         if (presence.Status.Length > 100) throw new HubException("Слишком длинный статус.");
@@ -45,6 +46,7 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
         else
         {
             if (!store.AreFriends(Id, target)) throw new HubException("Сначала добавьте пользователя в друзья.");
+            if (!store.Online.ContainsKey(target)) throw new HubException("Друг не в сети. Сообщение не отправлено.");
             await Clients.Groups(Id, target).SendAsync("Message", message);
         }
     }
@@ -73,6 +75,18 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
         nat.Allow(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Convert.FromHexString(secret))));
         rooms.Reserve(room, stream, Id); await Clients.Group(owner).SendAsync(method, room, stream, secret);
     }
+    public void EnableCalls() => calls.Connect(Id, Context.ConnectionId, true);
+    public async Task StartCall(string target, string id, string secret)
+    {
+        if (secret is not { Length: 64 } || !secret.All(Uri.IsHexDigit)) throw new HubException("Неверный ключ вызова.");
+        var call = calls.Begin(Id, Context.ConnectionId, target, id);
+        await Clients.Client(call.To).SendAsync("IncomingCall", store.Get(Id).Name, id, secret);
+    }
+    public Task AnswerCall(string id) => Clients.Clients(calls.Accept(Id, Context.ConnectionId, id).Connections).SendAsync("CallAccepted", id);
+    public Task EndCall(string id) => calls.End(Id, Context.ConnectionId, id);
+    public Task SendVoice(string id, byte[] packet) =>
+        packet is { Length: >= 29 and <= 1500 } && calls.Peer(Id, Context.ConnectionId, id) is { } peer
+            ? Clients.Client(peer).SendAsync("VoiceFrame", id, packet) : Task.CompletedTask;
     public async Task VoiceOffer(string target, string endpoint, string secret)
     {
         if (!store.AreFriends(Id, target) || endpoint.Length > 128 || secret.Length > 128) throw new HubException("Недопустимый вызов.");

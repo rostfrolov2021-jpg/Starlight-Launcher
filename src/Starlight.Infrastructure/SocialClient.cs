@@ -17,7 +17,10 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
     public event Action<ChatMessage>? Message;
     public event Action? FriendsChanged;
     public event Action<string>? GroupCreated;
-    public event Action<string, string, string>? VoiceOffer;
+    public event Action<string, string, string>? IncomingCall;
+    public event Action<string>? CallAccepted;
+    public event Action<string,string>? CallEnded;
+    public event Action? ConnectionLost;
     public event Action<string>? Notice;
     private CancellationTokenSource tunnels = new();
     private int hostPort;
@@ -62,17 +65,19 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
         Hub = new HubConnectionBuilder().WithUrl(new Uri(uri, "hub"), options => options.AccessTokenProvider = () => Task.FromResult<string?>(Session.Token)).WithAutomaticReconnect().Build();
         Hub.On<ChatMessage>("Message", m => Message?.Invoke(m)); Hub.On("FriendsChanged", () => FriendsChanged?.Invoke());
         Hub.On<string>("GroupCreated", id => GroupCreated?.Invoke(id));
-        Hub.On<string, string, string>("VoiceOffer", (id, endpoint, secret) => VoiceOffer?.Invoke(id, endpoint, secret));
+        Hub.On<string,string,string>("IncomingCall", (name, id, secret) => IncomingCall?.Invoke(name, id, secret));
+        Hub.On<string>("CallAccepted", id => CallAccepted?.Invoke(id));
+        Hub.On<string,string>("CallEnded", (id, reason) => CallEnded?.Invoke(id, reason));
         Hub.On<string, string, string>("OpenTunnel", (room, stream, secret) => {
             if (room == hostRoom) Track(HandleHostAsync(room, stream, secret, hostPort, tunnels.Token));
         });
         Hub.On<string, string, string>("OpenPackTunnel", (room, stream, secret) => {
             if (room == hostRoom && hostPackPort > 0) Track(HandleHostAsync(room, stream, secret, hostPackPort, tunnels.Token));
         });
-        Hub.Reconnecting += _ => { Notice?.Invoke("Связь прервана. Переподключение…"); return Task.CompletedTask; };
-        Hub.Closed += _ => { Notice?.Invoke("Связь с друзьями потеряна. Нажмите «Войти», чтобы подключиться снова."); FriendsChanged?.Invoke(); return Task.CompletedTask; };
-        Hub.Reconnected += async _ => { hostRoom = null; await StopTunnelsAsync(); Notice?.Invoke("Связь восстановлена. Опубликуйте сервер заново."); FriendsChanged?.Invoke(); };
-        try { await Hub.StartAsync(ct); }
+        Hub.Reconnecting += _ => { ConnectionLost?.Invoke(); Notice?.Invoke("Связь прервана. Переподключение…"); return Task.CompletedTask; };
+        Hub.Closed += _ => { ConnectionLost?.Invoke(); Notice?.Invoke("Связь с друзьями потеряна. Нажмите «Войти», чтобы подключиться снова."); FriendsChanged?.Invoke(); return Task.CompletedTask; };
+        Hub.Reconnected += async _ => { await Hub.SendAsync("EnableCalls"); hostRoom = null; await StopTunnelsAsync(); Notice?.Invoke("Связь восстановлена. Опубликуйте сервер заново."); FriendsChanged?.Invoke(); };
+        try { await Hub.StartAsync(ct); await Hub.SendAsync("EnableCalls", ct); }
         catch { await DisconnectAsync(); throw new InvalidOperationException(register ? "Аккаунт создан, но чат не подключился. Попробуйте «Войти»; повторная регистрация не нужна." : "Вход принят, но чат не подключился. Проверьте доступность WebSocket на сервисе."); }
     }
     public Task<Friend[]> FriendsAsync(CancellationToken ct) => RequireHub().InvokeAsync<Friend[]>("Friends", ct);
@@ -197,7 +202,16 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
     private async Task StopTunnelsAsync() { await tunnels.CancelAsync(); listener?.Stop(); listener = null; await Task.WhenAll(connections.Values); tunnels.Dispose(); tunnels = new(); }
     public async Task DisconnectAsync()
     {
-        await StopTunnelsAsync(); if (Hub != null) { await Hub.DisposeAsync(); Hub = null; } Session = null; hostRoom = null;
+        await StopTunnelsAsync(); if (Hub != null) { await Hub.DisposeAsync(); Hub = null; } var old = Session; Session = null; hostRoom = null;
+        if (old != null && BaseUri != null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(BaseUri, "auth/logout"));
+            request.Headers.Authorization = new("Bearer", old.Token);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            try { using var response = await http.SendAsync(request, timeout.Token); }
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { }
+        }
+        BaseUri = null;
     }
     public async ValueTask DisposeAsync() { await DisconnectAsync(); tunnels.Dispose(); }
 }

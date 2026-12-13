@@ -123,28 +123,31 @@
           </Grid>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSocial}" Spacing="16">
-          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text089], Source={x:Static local:UiText.Current}}" Classes="title"/><Button Grid.Column="1" Content="{Binding [Text250], Source={x:Static local:UiText.Current}}" Command="{Binding CopySocialId}" FontSize="12"/></Grid>
-          <TextBlock Text="{Binding SocialStatus}" Classes="muted" TextWrapping="Wrap"/>
-          <TextBlock Text="{Binding [Text022], Source={x:Static local:UiText.Current}}" Classes="muted" TextWrapping="Wrap" FontSize="11"/>
-          <Border Classes="card"><Grid ColumnDefinitions="*,*,Auto,Auto"><TextBox Text="{Binding SocialName}" Watermark="{Binding [Text110], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><TextBox Grid.Column="1" Text="{Binding SocialPassword}" PasswordChar="●" Watermark="{Binding [Text194], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><Button Grid.Column="2" Content="{Binding [Text039], Source={x:Static local:UiText.Current}}" Command="{Binding ConnectSocial}" Classes="primary" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding [Text230], Source={x:Static local:UiText.Current}}" Command="{Binding RegisterSocial}"/></Grid></Border>
-          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding SocialScope}" Classes="muted" TextWrapping="Wrap" FontSize="11" Margin="0,0,16,0" VerticalAlignment="Center"/><Button Grid.Column="1" Content="{Binding [Text167], Source={x:Static local:UiText.Current}}" Command="{Binding ConnectOfficialSocial}" FontSize="12"/></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text089], Source={x:Static local:UiText.Current}}" Classes="title"/>
+            <Button Grid.Column="1" Command="{Binding Navigate}" CommandParameter="5" Content="Аккаунт Starlight →"/></Grid>
+          <TextBlock Text="{Binding SocialIdentity}" Classes="muted"/>
+          <Border Classes="card" IsVisible="{Binding !SignedIn}"><StackPanel Spacing="12">
+            <TextBlock Text="Для поиска друзей, переписки и звонков войдите в Starlight." TextWrapping="Wrap"/>
+            <Button Command="{Binding Navigate}" CommandParameter="5" Classes="primary" Content="Войти или создать аккаунт"/>
+          </StackPanel></Border>
+          <StackPanel Spacing="12" IsVisible="{Binding SignedIn}">
+          <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{Binding VoiceStatus}" Foreground="#A8BAB2"/><WrapPanel><Button Content="{Binding [Text207], Source={x:Static local:UiText.Current}}" IsVisible="{Binding !HasCall}" Command="{Binding CallFriend}" Margin="0,0,8,0"/><Button Content="{Binding [Text223], Source={x:Static local:UiText.Current}}" IsVisible="{Binding Incoming}" Command="{Binding AcceptCall}" Margin="0,0,8,0"/><Button Content="{Binding [Text092], Source={x:Static local:UiText.Current}}" IsVisible="{Binding HasCall}" Command="{Binding EndCall}" Margin="0,0,16,0"/><CheckBox Content="{Binding [Text131], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Muted}" Margin="0,0,12,0"/><CheckBox Content="{Binding [Text102], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Deafened}"/></WrapPanel><Grid ColumnDefinitions="Auto,*"><TextBlock Text="{Binding [Text068], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center" Classes="muted"/><Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="1" Margin="20,0"/></Grid></StackPanel></Border>
           <TextBlock Text="{Binding FriendActionStatus}" TextWrapping="Wrap" Foreground="#D9BB85"/>
           <Grid ColumnDefinitions="280,*">
             <Border Classes="card" Margin="0,0,16,0"><StackPanel Spacing="10">
               <TextBlock Text="{Binding [Text088], Source={x:Static local:UiText.Current}}" FontSize="20"/>
-              <TextBox Text="{Binding FriendName}" Watermark="{Binding [Text111], Source={x:Static local:UiText.Current}}"/>
+              <TextBox Text="{Binding FriendName}" Watermark="Ник или ID Starlight"/>
               <TextBlock Text="{Binding FriendSearchStatus}" Classes="muted" TextWrapping="Wrap" FontSize="11"/>
               <ListBox ItemsSource="{Binding FriendSearchResults}" SelectedItem="{Binding SelectedSearchUser}" MaxHeight="140" IsVisible="{Binding HasFriendSearchResults}"><ListBox.ItemTemplate><DataTemplate><StackPanel Spacing="3"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Id}" FontSize="9" Classes="muted"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
-              <Button Content="{Binding [Text075], Source={x:Static local:UiText.Current}}" Command="{Binding AddSearchFriend}" IsVisible="{Binding HasFriendSearchResults}"/>
-              <Button Content="{Binding [Text298], Source={x:Static local:UiText.Current}}" Command="{Binding AddFriend}" FontSize="12"/>
+              <Button Content="Отправить заявку" Classes="primary" Command="{Binding AddFriend}" FontSize="12"/>
               <ListBox ItemsSource="{Binding Friends}" SelectedItem="{Binding SelectedFriend}" Height="175"><ListBox.ItemTemplate><DataTemplate><StackPanel Spacing="4"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Status}" FontSize="10" Foreground="#A8BAB2" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
               <WrapPanel><Button Content="{Binding [Text222], Source={x:Static local:UiText.Current}}" Command="{Binding AcceptFriend}" Padding="10,8" Margin="0,0,6,6"/><Button Content="{Binding [Text277], Source={x:Static local:UiText.Current}}" Command="{Binding RemoveFriend}" Padding="10,8" FontSize="11"/></WrapPanel>
               <Button Content="{Binding [Text294], Source={x:Static local:UiText.Current}}" Command="{Binding JoinFriend}" Classes="primary" FontSize="12"/>
               <Button Content="{Binding [Text162], Source={x:Static local:UiText.Current}}" Command="{Binding RefreshFriends}" FontSize="11"/>
             </StackPanel></Border>
-            <Border Grid.Column="1" Classes="card"><StackPanel Spacing="10"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text286], Source={x:Static local:UiText.Current}}" FontSize="20"/><Button Grid.Column="1" Content="{Binding [Text069], Source={x:Static local:UiText.Current}}" Command="{Binding CreateGroup}" FontSize="11"/></Grid><Grid ColumnDefinitions="Auto,*"><CheckBox Content="{Binding [Text027], Source={x:Static local:UiText.Current}}" IsChecked="{Binding SendToGroup}" Margin="0,0,8,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" FontSize="11"/></Grid><TextBox Text="{Binding Chat}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="235" ScrollViewer.VerticalScrollBarVisibility="Auto"/><TextBox Text="{Binding MessageText}" Watermark="{Binding [Text267], Source={x:Static local:UiText.Current}}" MaxLength="4000"/><Button Content="{Binding [Text186], Source={x:Static local:UiText.Current}}" Command="{Binding SendMessage}" HorizontalAlignment="Right"/></StackPanel></Border>
+            <Border Grid.Column="1" Classes="card"><StackPanel Spacing="10"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding ChatTitle}" TextTrimming="CharacterEllipsis" FontSize="20"/><Button Grid.Column="1" Content="{Binding [Text069], Source={x:Static local:UiText.Current}}" Command="{Binding CreateGroup}" FontSize="11"/></Grid><Grid ColumnDefinitions="Auto,*"><CheckBox Content="{Binding [Text027], Source={x:Static local:UiText.Current}}" IsChecked="{Binding SendToGroup}" Margin="0,0,8,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" FontSize="11"/></Grid><TextBox Text="{Binding Chat}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="235" ScrollViewer.VerticalScrollBarVisibility="Auto"/><TextBox Text="{Binding MessageText}" Watermark="{Binding [Text267], Source={x:Static local:UiText.Current}}" MaxLength="4000"/><Button Content="{Binding [Text186], Source={x:Static local:UiText.Current}}" Command="{Binding SendMessage}" HorizontalAlignment="Right"/></StackPanel></Border>
           </Grid>
-          <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{Binding VoiceStatus}" Foreground="#A8BAB2"/><WrapPanel><Button Content="{Binding [Text207], Source={x:Static local:UiText.Current}}" Command="{Binding CallFriend}" Margin="0,0,8,0"/><Button Content="{Binding [Text223], Source={x:Static local:UiText.Current}}" Command="{Binding AcceptCall}" Margin="0,0,8,0"/><Button Content="{Binding [Text092], Source={x:Static local:UiText.Current}}" Command="{Binding EndCall}" Margin="0,0,16,0"/><CheckBox Content="{Binding [Text131], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Muted}" Margin="0,0,12,0"/><CheckBox Content="{Binding [Text102], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Deafened}"/></WrapPanel><Grid ColumnDefinitions="Auto,*"><TextBlock Text="{Binding [Text068], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center" Classes="muted"/><Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="1" Margin="20,0"/></Grid></StackPanel></Border>
+          </StackPanel>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsAccounts}" Spacing="22">
           <TextBlock Text="{Binding [Text031], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding [Text198], Source={x:Static local:UiText.Current}}" Classes="muted"/>
@@ -153,6 +156,20 @@
         </StackPanel>
         <StackPanel IsVisible="{Binding IsSettings}" Spacing="20" MaxWidth="720" HorizontalAlignment="Left">
           <TextBlock Text="{Binding [Text146], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding [Text204], Source={x:Static local:UiText.Current}}" Classes="muted"/>
+          <Border Classes="card"><StackPanel Spacing="12">
+            <TextBlock Text="Аккаунт Starlight" FontSize="20" FontWeight="SemiBold"/>
+            <TextBlock Text="Один аккаунт для сайта, друзей, переписки и звонков. Ник — 3–24 латинские буквы, цифры или _. Пароль — от 12 символов." Classes="muted" TextWrapping="Wrap"/>
+          <Border IsVisible="{Binding !SignedIn}"><Grid ColumnDefinitions="*,*,Auto,Auto"><TextBox Text="{Binding SocialName}" Watermark="{Binding [Text110], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><TextBox Grid.Column="1" Text="{Binding SocialPassword}" PasswordChar="●" Watermark="{Binding [Text194], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><Button Grid.Column="2" Content="{Binding [Text039], Source={x:Static local:UiText.Current}}" Command="{Binding ConnectSocial}" Classes="primary" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding [Text230], Source={x:Static local:UiText.Current}}" Command="{Binding RegisterSocial}"/></Grid></Border>
+            <TextBlock Text="{Binding SocialStatus}" TextWrapping="Wrap"/>
+            <StackPanel IsVisible="{Binding SignedIn}" Spacing="10">
+              <TextBlock Text="{Binding SocialIdentity}" Classes="muted"/>
+              <WrapPanel><Button Command="{Binding Navigate}" CommandParameter="3" Classes="primary" Content="К друзьям" Margin="0,0,8,0"/>
+                <Button Command="{Binding CopySocialId}" Content="Скопировать ID" Margin="0,0,8,0"/>
+                <Button Command="{Binding LogoutSocial}" Content="Выйти"/></WrapPanel>
+            </StackPanel>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding SocialScope}" Classes="muted" TextWrapping="Wrap" FontSize="11" Margin="0,0,16,0" VerticalAlignment="Center"/><Button Grid.Column="1" Content="{Binding [Text167], Source={x:Static local:UiText.Current}}" IsVisible="{Binding !SignedIn}" Command="{Binding ConnectOfficialSocial}" FontSize="12"/></Grid>
+            <TextBlock Text="{Binding FriendActionStatus}" TextWrapping="Wrap" Classes="muted"/>
+          </StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="8">
             <TextBlock Text="{Binding [Language], Source={x:Static local:UiText.Current}}" Classes="label"/>
             <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}">
@@ -191,6 +208,13 @@
     </ScrollViewer>
     <Border Grid.Column="1" Grid.Row="1" Background="#17191D" BorderBrush="#33363C" BorderThickness="0,1,0,0" Padding="30,14">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,5"><TextBlock Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,8"/><Button Grid.Column="1" Content="{Binding [Text183], Source={x:Static local:UiText.Current}}" Command="{Binding Cancel}" IsVisible="{Binding Busy}" Padding="14,6" Margin="0,0,0,8"/><ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding Progress}" Minimum="0" Maximum="100" Height="3" Foreground="#A8BAB2" Background="#33363C"/></Grid>
+    </Border>
+    <Border Grid.Column="1" Grid.Row="1" IsVisible="{Binding Incoming}" Background="#203C34" Padding="24,12">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Text="{Binding VoiceStatus}" VerticalAlignment="Center" FontSize="16" TextTrimming="CharacterEllipsis"/>
+        <Button Grid.Column="1" Command="{Binding AcceptCall}" Classes="primary" Content="Ответить" Margin="0,0,10,0"/>
+        <Button Grid.Column="2" Command="{Binding EndCall}" Content="Отклонить"/>
+      </Grid>
     </Border>
   </Grid>
 </Window>
