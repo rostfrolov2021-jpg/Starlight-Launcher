@@ -165,6 +165,20 @@ public class LauncherActivity extends BaseActivity {
         }
     };
 
+    public void promptForGameDownload(String versionId) {
+        if (getSupportFragmentManager().isStateSaved() || !Tools.isLocalProfile(this)) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.starlight_game_sign_in_title)
+                .setMessage(getString(R.string.starlight_game_sign_in_reason, versionId))
+                .setPositiveButton(R.string.starlight_game_sign_in, (dialog, which) -> {
+                    FragmentManager fm = getSupportFragmentManager();
+                    if (!fm.isStateSaved() && !(fm.findFragmentById(R.id.container_fragment) instanceof MicrosoftLoginFragment))
+                        Tools.swapFragment(this, MicrosoftLoginFragment.class, MicrosoftLoginFragment.TAG, null);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private ActivityResultLauncher<String> mRequestNotificationPermissionLauncher;
     private WeakReference<Runnable> mRequestNotificationPermissionRunnable;
 

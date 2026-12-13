@@ -54,7 +54,21 @@ public class MinecraftDownloader {
 
     private static final ThreadLocal<byte[]> sThreadLocalDownloadBuffer = new ThreadLocal<>();
 
-    private boolean isLocalProfile = false;
+    private boolean isLocalProfile = true;
+
+    public static final class SignInRequired extends IOException {
+        SignInRequired(File file) {
+            super("Microsoft sign-in required to install or repair " + file.getName());
+        }
+    }
+
+    // A local profile may start an installed version. Never try to repair it without signing in.
+    private void requireCachedFile(File file, String sha1) throws IOException {
+        if (!file.isFile() || !file.canRead() || file.length() == 0 ||
+                (Tools.isValidString(sha1) && !Tools.compareSHA1(file, sha1))) {
+            throw new SignInRequired(file);
+        }
+    }
 
     /**
      * Start the game version download process on the global executor service.
@@ -80,8 +94,9 @@ public class MinecraftDownloader {
                 listener.onDownloadDone();
             }catch (Exception e) {
                 listener.onDownloadFailed(e);
+            } finally {
+                ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_MINECRAFT);
             }
-            ProgressLayout.clearProgress(ProgressLayout.DOWNLOAD_MINECRAFT);
         });
     }
 
@@ -92,7 +107,7 @@ public class MinecraftDownloader {
      * @param versionName The version ID (necessary)
      * @throws Exception when an exception occurs in the function body or in any of the downloading threads.
      */
-    private void downloadGame(Activity activity, JMinecraftVersionList.Version verInfo, String versionName) throws Exception {
+    void downloadGame(Activity activity, JMinecraftVersionList.Version verInfo, String versionName) throws Exception {
         // Put up a dummy progress line, for the activity to start the service and do all the other necessary
         // work to keep the launcher alive. We will replace this line when we will start downloading stuff.
         ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, 0, R.string.newdl_starting);
@@ -111,6 +126,12 @@ public class MinecraftDownloader {
             throw new RuntimeException(activity.getString(R.string.exception_failed_to_unpack_jre17));
         }
 
+        if (mScheduledDownloadTasks.isEmpty()) {
+            if (isLocalProfile) requireCachedFile(mTargetJarFile, null);
+            else if (!mTargetJarFile.isFile()) throw new IOException("Missing client JAR for " + versionName);
+            return;
+        }
+        if (mTotalSize == 0) mUseFileCounter = true;
         ArrayBlockingQueue<Runnable> taskQueue =
                 new ArrayBlockingQueue<>(mScheduledDownloadTasks.size(), false);
         ThreadPoolExecutor downloaderPool =
@@ -130,6 +151,7 @@ public class MinecraftDownloader {
             }
             Exception thrownException = mDownloaderThreadException.get();
             if(thrownException != null) {
+                downloaderPool.shutdownNow();
                 throw thrownException;
             } else {
                 ensureJarFileCopy();
@@ -139,6 +161,8 @@ public class MinecraftDownloader {
             // Interrupted while waiting, which means that the download was cancelled.
             // Kill all downloading threads immediately, and ignore any exceptions thrown by them
             downloaderPool.shutdownNow();
+            Thread.currentThread().interrupt();
+            throw e;
         }
     }
 
@@ -202,6 +226,10 @@ public class MinecraftDownloader {
 
     private File downloadGameJson(JMinecraftVersionList.Version verInfo) throws IOException, MirrorTamperedException {
         File targetFile = createGameJsonPath(verInfo.id);
+        if (isLocalProfile) {
+            requireCachedFile(targetFile, LauncherPreferences.PREF_VERIFY_MANIFEST ? verInfo.sha1 : null);
+            return targetFile;
+        }
         if(verInfo.sha1 == null && targetFile.canRead() && targetFile.isFile())
             return targetFile;
         FileUtils.ensureParentDirectory(targetFile);
@@ -223,6 +251,10 @@ public class MinecraftDownloader {
         JMinecraftVersionList.AssetIndex assetIndex = verInfo.assetIndex;
         if(assetIndex == null || verInfo.assets == null) return null;
         File targetFile = new File(Tools.ASSETS_PATH, "indexes"+ File.separator + verInfo.assets + ".json");
+        if (isLocalProfile) {
+            requireCachedFile(targetFile, assetIndex.sha1);
+            return Tools.GLOBAL_GSON.fromJson(Tools.read(targetFile), JAssets.class);
+        }
         FileUtils.ensureParentDirectory(targetFile);
         DownloadUtils.ensureSha1(targetFile, assetIndex.sha1, ()-> {
             ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, 0,
@@ -251,12 +283,18 @@ public class MinecraftDownloader {
     private boolean downloadAndProcessMetadata(Activity activity, JMinecraftVersionList.Version verInfo, String versionName) throws IOException, MirrorTamperedException {
         File versionJsonFile;
         if(verInfo != null) versionJsonFile = downloadGameJson(verInfo);
-        else versionJsonFile = createGameJsonPath(versionName);
+        else {
+            versionJsonFile = createGameJsonPath(versionName);
+            if (isLocalProfile) requireCachedFile(versionJsonFile, null);
+        }
         if(versionJsonFile.canRead())  {
             verInfo = Tools.GLOBAL_GSON.fromJson(Tools.read(versionJsonFile), JMinecraftVersionList.Version.class);
         } else {
             throw new IOException("Unable to read Version JSON for version " + versionName);
         }
+
+        if (isLocalProfile && !Tools.isValidString(verInfo.inheritsFrom) && !createGameJarPath(versionName).isFile())
+            throw new SignInRequired(createGameJarPath(versionName));
 
         if(activity != null && !NewJREUtil.installNewJreIfNeeded(activity, verInfo)){
             return false;
@@ -287,7 +325,12 @@ public class MinecraftDownloader {
 
     private void scheduleDownload(File targetFile, int downloadClass, String url, String sha1,
                                   long size, boolean skipIfFailed) throws IOException {
-        FileUtils.ensureParentDirectory(targetFile);
+        if (isLocalProfile) {
+            if (!targetFile.isFile()) throw new SignInRequired(targetFile);
+            if (size <= 0) mUseFileCounter = true;
+        } else {
+            FileUtils.ensureParentDirectory(targetFile);
+        }
         mTotalFileCount++;
         // Only attempt to check size if we still use the size counter and didn't switch to file counter.
         if(size <= 0 && !mUseFileCounter) {
@@ -486,11 +529,17 @@ public class MinecraftDownloader {
             try {
                 runCatching();
             }catch (Exception e) {
-                mDownloaderThreadException.set(e);
+                mDownloaderThreadException.compareAndSet(null, e);
             }
         }
 
         private void runCatching() throws Exception {
+            if (mDownloaderThreadException.get() != null) return;
+            if (isLocalProfile) {
+                requireCachedFile(mTargetPath, mTargetSha1);
+                finishWithoutDownloading();
+                return;
+            }
             if(mDownloadClass == DownloadMirror.DOWNLOAD_CLASS_LIBRARIES && !Tools.isValidString(mTargetSha1)) {
                 // If we're downloading a library, try to get sha1 since it might be available as a file
                 tryGetLibrarySha1();
@@ -516,9 +565,7 @@ public class MinecraftDownloader {
         }
         
         private void downloadFile() throws Exception {
-            if(isLocalProfile){
-                throw new RuntimeException("Download failed. Please make sure you are logged in with a Microsoft Account.");
-            }
+            if (isLocalProfile) throw new SignInRequired(mTargetPath);
 
             try {
                 DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {

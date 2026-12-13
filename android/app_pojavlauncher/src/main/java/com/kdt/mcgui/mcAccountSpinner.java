@@ -92,16 +92,15 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
     private final DoneListener mDoneListener = account -> {
         Toast.makeText(getContext(), R.string.main_login_done, Toast.LENGTH_SHORT).show();
 
-        // Check if the account being added is not one that is already existing
-        // Like login twice on the same mc account...
-        for(String mcAccountName : mAccountList){
-            if(mcAccountName.equals(account.username)) return;
+        int index = mAccountList.indexOf(account.username);
+        if (index > 0) {
+            // An explicit sign-in may replace a local account with the same name.
+            pickAccount(index);
+        } else {
+            mAccountList.add(account.username);
+            reloadAccounts(false, mAccountList.size() - 1);
         }
-
-        mSelectecAccount = account;
         invalidate();
-        mAccountList.add(account.username);
-        reloadAccounts(false, mAccountList.size() -1);
     };
 
     private final ErrorListener mErrorListener = errorMessage -> {
@@ -283,7 +282,10 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
             if(System.currentTimeMillis() > minecraftAccount.expiresAt){
                 // Perform login only if needed
                 new MicrosoftBackgroundLogin(true, minecraftAccount.msaRefreshToken)
-                        .performLogin(mProgressListener, mDoneListener, mErrorListener);
+                        .performLogin(mProgressListener, refreshed -> {
+                            // A background refresh must not switch away from another selection.
+                            if (mSelectecAccount == minecraftAccount) mDoneListener.onLoginDone(refreshed);
+                        }, mErrorListener);
             }
             return;
         }

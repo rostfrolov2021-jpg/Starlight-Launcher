@@ -23,7 +23,7 @@ public class LauncherPreferences {
     public static final String PREF_KEY_CURRENT_PROFILE = "currentProfile";
     public static final String PREF_KEY_SKIP_NOTIFICATION_CHECK = "skipNotificationPermissionCheck";
 
-    public static SharedPreferences DEFAULT_PREF;
+    public static volatile SharedPreferences DEFAULT_PREF;
     public static String PREF_RENDERER = "opengles2";
 
 	public static boolean PREF_IGNORE_NOTCH = false;
@@ -69,7 +69,13 @@ public class LauncherPreferences {
     public static boolean PREF_VSYNC_IN_ZINK = true;
 
 
+    // Each Android process has its own statics. This also works before external storage is ready.
+    public static void initPreferences(Context ctx) {
+        DEFAULT_PREF = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx);
+    }
+
     public static void loadPreferences(Context ctx) {
+        initPreferences(ctx);
         //Required for CTRLDEF_FILE and MultiRT
         Tools.initStorageConstants(ctx);
         boolean isDevicePowerful = isDevicePowerful(ctx);
@@ -111,11 +117,13 @@ public class LauncherPreferences {
         PREF_VSYNC_IN_ZINK = DEFAULT_PREF.getBoolean("vsync_in_zink", true);
 
         String argLwjglLibname = "-Dorg.lwjgl.opengl.libname=";
-        for (String arg : JREUtils.parseJavaArguments(PREF_CUSTOM_JAVA_ARGS)) {
-            if (arg.startsWith(argLwjglLibname)) {
-                // purge arg
-                DEFAULT_PREF.edit().putString("javaArgs",
-                    PREF_CUSTOM_JAVA_ARGS.replace(arg, "")).apply();
+        // JREUtils loads native libraries. Ordinary settings reads do not need the JVM bridge.
+        if (PREF_CUSTOM_JAVA_ARGS.contains(argLwjglLibname)) {
+            for (String arg : JREUtils.parseJavaArguments(PREF_CUSTOM_JAVA_ARGS)) {
+                if (arg.startsWith(argLwjglLibname)) {
+                    PREF_CUSTOM_JAVA_ARGS = PREF_CUSTOM_JAVA_ARGS.replace(arg, "");
+                    DEFAULT_PREF.edit().putString("javaArgs", PREF_CUSTOM_JAVA_ARGS).apply();
+                }
             }
         }
         if(DEFAULT_PREF.contains("defaultRuntime")) {

@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 
 import net.kdt.pojavlaunch.MainActivity;
+import net.kdt.pojavlaunch.LauncherActivity;
+import net.kdt.pojavlaunch.tasks.MinecraftDownloader;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.lifecycle.ContextExecutor;
@@ -38,6 +40,22 @@ public class ContextAwareDoneListener implements AsyncMinecraftDownloader.DoneLi
 
     @Override
     public void onDownloadFailed(Throwable throwable) {
+        if (throwable instanceof MinecraftDownloader.SignInRequired) {
+            ContextExecutor.execute(new ContextExecutorTask() {
+                @Override public void executeWithActivity(Activity activity) {
+                    if (activity instanceof LauncherActivity && !activity.isFinishing() && !activity.isDestroyed())
+                        ((LauncherActivity) activity).promptForGameDownload(mNormalizedVersionid);
+                    else executeWithApplication(activity);
+                }
+
+                @Override public void executeWithApplication(Context context) {
+                    android.widget.Toast.makeText(context, context.getString(
+                            R.string.starlight_game_sign_in_reason, mNormalizedVersionid),
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+            return;
+        }
         Tools.showErrorRemote(mErrorString, throwable);
     }
 

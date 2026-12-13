@@ -1,4 +1,10 @@
 <resources>
+    <string name="starlight_game_sign_in_title">Нужен вход в Microsoft</string>
+    <string name="starlight_game_sign_in_reason">Некоторые файлы Minecraft %1$s отсутствуют или повреждены. Для загрузки выберите сохранённый аккаунт Microsoft или войдите в него, затем снова нажмите «Играть». С локальным профилем можно запускать уже установленные версии.</string>
+    <string name="starlight_game_sign_in">Войти через Microsoft</string>
+    <string name="starlight_crash_title">Произошла ошибка в Starlight</string>
+    <string name="starlight_crash_saved">Отчёт сохранён в памяти приложения. Вы можете скопировать его ниже.</string>
+    <string name="starlight_crash_unsaved">Отчёт не удалось сохранить. Скопируйте его перед закрытием окна.</string>
     <string name="starlight_update_started">Обновление загружается. Ход загрузки виден в настройках.</string>
     <string name="starlight_mods">Моды</string>
     <string name="starlight_modpacks">Модпаки</string>
