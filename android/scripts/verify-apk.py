@@ -26,6 +26,10 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
     for component in ("lwjgl3", "caciocavallo", "caciocavallo17", "forge_installer", "arc_dns_injector"):
         if not any(name.startswith("assets/components/" + component + "/") and name.endswith(".jar") for name in entries):
             raise ValueError("Missing game component: " + component)
-    if not any(name.endswith(".dex") for name in entries):
-        raise ValueError("No Android bytecode")
+    dex = [apk.read(name) for name in entries if name.startswith("classes") and name.endswith(".dex")]
+    if not dex or not any(b"LauncherPreferences$Settings;" in data for data in dex):
+        raise ValueError("Startup preferences missing in packaged bytecode")
+    if any(b"Storage permission is required to save crash stack trace!" in data for data in dex):
+        raise ValueError("Stale startup error handler found in APK")
+    print("PASS APK contains updated preferences and no legacy storage warning")
 print("PASS APK: Java 8/17/21, arm64 JNI, LWJGL, renderer, audio, AWT, Forge installer and DEX")

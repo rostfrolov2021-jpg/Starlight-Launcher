@@ -57,7 +57,7 @@
     <ListPreference android:key="starlight_language" android:title="@string/starlight_language"
         android:entries="@array/starlight_language_names" android:entryValues="@array/starlight_language_values"
         app:useSimpleSummaryProvider="true"/>
-    <PreferenceCategory android:title="@string/starlight_updates">
+    <PreferenceCategory android:key="starlight_updates_section" android:title="@string/starlight_updates">
         <SwitchPreference android:key="starlight_auto_update" android:defaultValue="true"
             android:title="@string/starlight_update_auto" android:summary="@string/starlight_update_auto_summary"/>
         <Preference android:key="starlight_update" android:layout="@layout/starlight_update_action"

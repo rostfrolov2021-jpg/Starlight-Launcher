@@ -40,6 +40,13 @@ jobs:
           if [ -n "$CF_KEY" ]; then export CURSEFORGE_API_KEY="$CF_KEY"; fi
           chmod +x gradlew
           ./gradlew :app_pojavlauncher:testDebugUnitTest :app_pojavlauncher:assembleDebug --no-daemon --stacktrace -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          suite = ET.parse("app_pojavlauncher/build/test-results/testDebugUnitTest/TEST-net.kdt.pojavlaunch.ApplicationStartupTest.xml").getroot()
+          if len(suite.findall("testcase")) < 4 or any(suite.findall(".//" + tag) for tag in ("skipped", "failure", "error")):
+              raise RuntimeError("Android application startup checks incomplete")
+          print("PASS Android application startup and preference migration on API 33 and 34")
+          PY
       - name: Verify distributable and Android signature
         run: |
           mkdir -p ../artifacts/android
@@ -50,7 +57,9 @@ jobs:
           cp "$apk" ../artifacts/android/Starlight-Android-arm64.apk
           python3 scripts/create-update-manifest.py ../artifacts/android/Starlight-Android-arm64.apk ../artifacts/android/android-update.json
           cd ../artifacts/android
-          sha256sum Starlight-Android-arm64.apk android-update.json > SHA256SUMS.txt
+          # Preserve the existing in-app URL while making the browser download unambiguous.
+          cp Starlight-Android-arm64.apk "Starlight-Android-arm64-${GITHUB_SHA:0:8}.apk"
+          sha256sum *.apk android-update.json > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: starlight-android-apk
@@ -63,6 +72,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="android-mobile-${GITHUB_SHA:0:8}"
-          gh release create "$tag" artifacts/android/Starlight-Android-arm64.apk artifacts/android/SHA256SUMS.txt artifacts/android/android-update.json \
+          gh release create "$tag" artifacts/android/*.apk artifacts/android/SHA256SUMS.txt artifacts/android/android-update.json \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Starlight Android · ${GITHUB_SHA:0:8}" --notes-file android/RELEASE_NOTES.md

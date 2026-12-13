@@ -18,7 +18,10 @@ public class LocaleUtils extends ContextWrapper {
     public static ContextWrapper setLocale(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         // Preserve the old force-English preference on first upgrade.
-        String choice = prefs.getString(LANGUAGE_KEY, prefs.getBoolean("force_english", false) ? "en" : "system");
+        java.util.Map<String, ?> saved = prefs.getAll();
+        Object language = saved.get(LANGUAGE_KEY);
+        String choice = language instanceof String ? (String) language
+                : Boolean.TRUE.equals(saved.get("force_english")) ? "en" : "system";
         Configuration system = Resources.getSystem().getConfiguration();
         Locale locale = "ru".equals(choice) ? new Locale("ru")
                 : "en".equals(choice) ? Locale.ENGLISH

@@ -22,14 +22,15 @@ public class FatalErrorActivity extends AppCompatActivity {
 		}
 		boolean storageAllow = extras.getBoolean("storageAllow", false);
 		Throwable throwable = (Throwable) extras.getSerializable("throwable");
-		final String stackTrace = throwable != null ? Tools.printToString(throwable) : "<null>";
+		final String stackTrace = "Starlight Android · " + BuildConfig.VERSION_CODE + "\n"
+				+ (throwable != null ? Tools.printToString(throwable) : "<null>");
 		String strSavePath = extras.getString("savePath");
 		String errHeader = getString(storageAllow && strSavePath != null
 				? R.string.starlight_crash_saved : R.string.starlight_crash_unsaved);
 		
 		new AlertDialog.Builder(this)
 			.setTitle(R.string.starlight_crash_title)
-			.setMessage(errHeader + "\n\n" + stackTrace)
+			.setMessage(stackTrace + "\n\n" + errHeader)
 			.setPositiveButton(android.R.string.ok, (p1, p2) -> finish())
 			.setNegativeButton(R.string.global_restart, (p1, p2) -> startActivity(new Intent(FatalErrorActivity.this, LauncherActivity.class)))
 			.setNeutralButton(android.R.string.copy, (p1, p2) -> {

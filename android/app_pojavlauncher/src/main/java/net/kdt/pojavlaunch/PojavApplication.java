@@ -44,10 +44,14 @@ public class PojavApplication extends Application {
 				String original = getApplicationInfo().nativeLibraryDir;
 				getApplicationInfo().nativeLibraryDir = original.substring(0, original.lastIndexOf("/")) + "/x86";
 			}
-			AsyncAssetManager.unpackRuntime(getAssets());
+			prepareRuntime();
 		} catch (Throwable throwable) {
 			reportCrash(throwable);
 		}
+	}
+
+	void prepareRuntime() {
+		AsyncAssetManager.unpackRuntime(getAssets());
 	}
 
 	private void reportCrash(Throwable th) {
@@ -61,7 +65,7 @@ public class PojavApplication extends Application {
 				crashStream.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
 				crashStream.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
 				crashStream.append(" - Crash stack trace:\n");
-				crashStream.append(" - Launcher version: " + BuildConfig.VERSION_NAME + "\n");
+				crashStream.append(" - Launcher version: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")\n");
 				crashStream.append(Log.getStackTraceString(th));
 				if (!crashStream.checkError()) savedPath = crashFile.getAbsolutePath();
 			}
@@ -80,6 +84,8 @@ public class PojavApplication extends Application {
 
 	@Override
     protected void attachBaseContext(Context base) {
+        // This runs before providers, activities and onCreate in each Android process.
+        LauncherPreferences.initPreferences(base);
         super.attachBaseContext(LocaleUtils.setLocale(base));
     }
 

@@ -32,6 +32,8 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     @Override
     public void onCreatePreferences(Bundle b, String str) {
         addPreferencesFromResource(R.xml.pref_main);
+        requirePreference("starlight_updates_section").setTitle(getString(R.string.starlight_updates)
+                + " · " + net.kdt.pojavlaunch.BuildConfig.VERSION_CODE);
         setupNotificationRequestPreference();
         androidx.preference.ListPreference language = requirePreference("starlight_language", androidx.preference.ListPreference.class);
         if (language.getValue() == null) {

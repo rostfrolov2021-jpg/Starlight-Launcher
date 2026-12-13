@@ -70,51 +70,78 @@ public class LauncherPreferences {
 
 
     // Each Android process has its own statics. This also works before external storage is ready.
-    public static void initPreferences(Context ctx) {
-        DEFAULT_PREF = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx);
+    public static SharedPreferences initPreferences(Context ctx) {
+        SharedPreferences preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx);
+        DEFAULT_PREF = preferences;
+        return preferences;
+    }
+
+    // Read a consistent snapshot. A single obsolete preference type must not abort startup.
+    private static final class Settings {
+        private final java.util.Map<String, ?> values;
+
+        Settings(SharedPreferences preferences) {
+            values = preferences.getAll();
+        }
+
+        String getString(String key, String fallback) {
+            Object value = values.get(key);
+            return value instanceof String ? (String) value : fallback;
+        }
+
+        int getInt(String key, int fallback) {
+            Object value = values.get(key);
+            return value instanceof Integer ? (Integer) value : fallback;
+        }
+
+        boolean getBoolean(String key, boolean fallback) {
+            Object value = values.get(key);
+            return value instanceof Boolean ? (Boolean) value : fallback;
+        }
     }
 
     public static void loadPreferences(Context ctx) {
-        initPreferences(ctx);
+        final SharedPreferences store = initPreferences(ctx);
+        final Settings settings = new Settings(store);
         //Required for CTRLDEF_FILE and MultiRT
         Tools.initStorageConstants(ctx);
         boolean isDevicePowerful = isDevicePowerful(ctx);
 
-        PREF_RENDERER = DEFAULT_PREF.getString("renderer", "opengles2");
-        PREF_BUTTONSIZE = DEFAULT_PREF.getInt("buttonscale", 100);
-        PREF_MOUSESCALE = DEFAULT_PREF.getInt("mousescale", 100)/100f;
-        PREF_MOUSESPEED = ((float)DEFAULT_PREF.getInt("mousespeed",100))/100f;
-        PREF_IGNORE_NOTCH = DEFAULT_PREF.getBoolean("ignoreNotch", false);
-		PREF_LONGPRESS_TRIGGER = DEFAULT_PREF.getInt("timeLongPressTrigger", 300);
-		PREF_DEFAULTCTRL_PATH = DEFAULT_PREF.getString("defaultCtrl", Tools.CTRLDEF_FILE);
-        PREF_FORCE_ENGLISH = DEFAULT_PREF.getBoolean("force_english", false);
-        PREF_CHECK_LIBRARY_SHA = DEFAULT_PREF.getBoolean("checkLibraries",true);
-        PREF_DISABLE_GESTURES = DEFAULT_PREF.getBoolean("disableGestures",false);
-        PREF_DISABLE_SWAP_HAND = DEFAULT_PREF.getBoolean("disableDoubleTap", false);
-        PREF_RAM_ALLOCATION = DEFAULT_PREF.getInt("allocation", findBestRAMAllocation(ctx));
-        PREF_CUSTOM_JAVA_ARGS = DEFAULT_PREF.getString("javaArgs", "");
-        PREF_SUSTAINED_PERFORMANCE = DEFAULT_PREF.getBoolean("sustainedPerformance", isDevicePowerful);
-        PREF_VIRTUAL_MOUSE_START = DEFAULT_PREF.getBoolean("mouse_start", false);
-        PREF_ARC_CAPES = DEFAULT_PREF.getBoolean("arc_capes",false);
-        PREF_USE_ALTERNATE_SURFACE = DEFAULT_PREF.getBoolean("alternate_surface", isDevicePowerful);
-        PREF_JAVA_SANDBOX = DEFAULT_PREF.getBoolean("java_sandbox", true);
-        PREF_SCALE_FACTOR = DEFAULT_PREF.getInt("resolutionRatio", findBestResolution(ctx, isDevicePowerful))/100f;
-        PREF_ENABLE_GYRO = DEFAULT_PREF.getBoolean("enableGyro", false);
-        PREF_GYRO_SENSITIVITY = ((float)DEFAULT_PREF.getInt("gyroSensitivity", 100))/100f;
-        PREF_GYRO_SAMPLE_RATE = DEFAULT_PREF.getInt("gyroSampleRate", 16);
-        PREF_GYRO_SMOOTHING = DEFAULT_PREF.getBoolean("gyroSmoothing", true);
-        PREF_GYRO_INVERT_X = DEFAULT_PREF.getBoolean("gyroInvertX", false);
-        PREF_GYRO_INVERT_Y = DEFAULT_PREF.getBoolean("gyroInvertY", false);
-        PREF_FORCE_VSYNC = DEFAULT_PREF.getBoolean("force_vsync", isDevicePowerful);
-        PREF_BUTTON_ALL_CAPS = DEFAULT_PREF.getBoolean("buttonAllCaps", true);
-        PREF_DUMP_SHADERS = DEFAULT_PREF.getBoolean("dump_shaders", false);
-        PREF_DEADZONE_SCALE = ((float) DEFAULT_PREF.getInt("gamepad_deadzone_scale", 100))/100f;
-        PREF_BIG_CORE_AFFINITY = DEFAULT_PREF.getBoolean("bigCoreAffinity", false);
-        PREF_ZINK_PREFER_SYSTEM_DRIVER = DEFAULT_PREF.getBoolean("zinkPreferSystemDriver", false);
-        PREF_DOWNLOAD_SOURCE = DEFAULT_PREF.getString("downloadSource", "default");
-        PREF_VERIFY_MANIFEST = DEFAULT_PREF.getBoolean("verifyManifest", true);
-        PREF_SKIP_NOTIFICATION_PERMISSION_CHECK = DEFAULT_PREF.getBoolean(PREF_KEY_SKIP_NOTIFICATION_CHECK, false);
-        PREF_VSYNC_IN_ZINK = DEFAULT_PREF.getBoolean("vsync_in_zink", true);
+        PREF_RENDERER = settings.getString("renderer", "opengles2");
+        PREF_BUTTONSIZE = settings.getInt("buttonscale", 100);
+        PREF_MOUSESCALE = settings.getInt("mousescale", 100)/100f;
+        PREF_MOUSESPEED = ((float)settings.getInt("mousespeed",100))/100f;
+        PREF_IGNORE_NOTCH = settings.getBoolean("ignoreNotch", false);
+		PREF_LONGPRESS_TRIGGER = settings.getInt("timeLongPressTrigger", 300);
+		PREF_DEFAULTCTRL_PATH = settings.getString("defaultCtrl", Tools.CTRLDEF_FILE);
+        PREF_FORCE_ENGLISH = settings.getBoolean("force_english", false);
+        PREF_CHECK_LIBRARY_SHA = settings.getBoolean("checkLibraries",true);
+        PREF_DISABLE_GESTURES = settings.getBoolean("disableGestures",false);
+        PREF_DISABLE_SWAP_HAND = settings.getBoolean("disableDoubleTap", false);
+        PREF_RAM_ALLOCATION = settings.getInt("allocation", findBestRAMAllocation(ctx));
+        PREF_CUSTOM_JAVA_ARGS = settings.getString("javaArgs", "");
+        PREF_SUSTAINED_PERFORMANCE = settings.getBoolean("sustainedPerformance", isDevicePowerful);
+        PREF_VIRTUAL_MOUSE_START = settings.getBoolean("mouse_start", false);
+        PREF_ARC_CAPES = settings.getBoolean("arc_capes",false);
+        PREF_USE_ALTERNATE_SURFACE = settings.getBoolean("alternate_surface", isDevicePowerful);
+        PREF_JAVA_SANDBOX = settings.getBoolean("java_sandbox", true);
+        PREF_SCALE_FACTOR = settings.getInt("resolutionRatio", findBestResolution(ctx, isDevicePowerful))/100f;
+        PREF_ENABLE_GYRO = settings.getBoolean("enableGyro", false);
+        PREF_GYRO_SENSITIVITY = ((float)settings.getInt("gyroSensitivity", 100))/100f;
+        PREF_GYRO_SAMPLE_RATE = settings.getInt("gyroSampleRate", 16);
+        PREF_GYRO_SMOOTHING = settings.getBoolean("gyroSmoothing", true);
+        PREF_GYRO_INVERT_X = settings.getBoolean("gyroInvertX", false);
+        PREF_GYRO_INVERT_Y = settings.getBoolean("gyroInvertY", false);
+        PREF_FORCE_VSYNC = settings.getBoolean("force_vsync", isDevicePowerful);
+        PREF_BUTTON_ALL_CAPS = settings.getBoolean("buttonAllCaps", true);
+        PREF_DUMP_SHADERS = settings.getBoolean("dump_shaders", false);
+        PREF_DEADZONE_SCALE = ((float) settings.getInt("gamepad_deadzone_scale", 100))/100f;
+        PREF_BIG_CORE_AFFINITY = settings.getBoolean("bigCoreAffinity", false);
+        PREF_ZINK_PREFER_SYSTEM_DRIVER = settings.getBoolean("zinkPreferSystemDriver", false);
+        PREF_DOWNLOAD_SOURCE = settings.getString("downloadSource", "default");
+        PREF_VERIFY_MANIFEST = settings.getBoolean("verifyManifest", true);
+        PREF_SKIP_NOTIFICATION_PERMISSION_CHECK = settings.getBoolean(PREF_KEY_SKIP_NOTIFICATION_CHECK, false);
+        PREF_VSYNC_IN_ZINK = settings.getBoolean("vsync_in_zink", true);
 
         String argLwjglLibname = "-Dorg.lwjgl.opengl.libname=";
         // JREUtils loads native libraries. Ordinary settings reads do not need the JVM bridge.
@@ -122,19 +149,20 @@ public class LauncherPreferences {
             for (String arg : JREUtils.parseJavaArguments(PREF_CUSTOM_JAVA_ARGS)) {
                 if (arg.startsWith(argLwjglLibname)) {
                     PREF_CUSTOM_JAVA_ARGS = PREF_CUSTOM_JAVA_ARGS.replace(arg, "");
-                    DEFAULT_PREF.edit().putString("javaArgs", PREF_CUSTOM_JAVA_ARGS).apply();
+                    store.edit().putString("javaArgs", PREF_CUSTOM_JAVA_ARGS).apply();
                 }
             }
         }
-        if(DEFAULT_PREF.contains("defaultRuntime")) {
-            PREF_DEFAULT_RUNTIME = DEFAULT_PREF.getString("defaultRuntime","");
+        if(settings.getString("defaultRuntime", null) != null) {
+            PREF_DEFAULT_RUNTIME = settings.getString("defaultRuntime","");
         }else{
-            if(MultiRTUtils.getRuntimes().isEmpty()) {
+            java.util.List<net.kdt.pojavlaunch.multirt.Runtime> runtimes = MultiRTUtils.getRuntimes();
+            if(runtimes.isEmpty()) {
                 PREF_DEFAULT_RUNTIME = "";
                 return;
             }
-            PREF_DEFAULT_RUNTIME = MultiRTUtils.getRuntimes().get(0).name;
-            LauncherPreferences.DEFAULT_PREF.edit().putString("defaultRuntime",LauncherPreferences.PREF_DEFAULT_RUNTIME).apply();
+            PREF_DEFAULT_RUNTIME = runtimes.get(0).name;
+            store.edit().putString("defaultRuntime",LauncherPreferences.PREF_DEFAULT_RUNTIME).apply();
         }
     }
 
