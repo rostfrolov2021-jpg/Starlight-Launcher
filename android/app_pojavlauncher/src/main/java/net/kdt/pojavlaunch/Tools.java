@@ -152,7 +152,8 @@ public final class Tools {
     public static boolean checkStorageRoot(Context context) {
         File externalFilesDir = getPojavStorageRoot(context);
         //externalFilesDir == null when the storage is not mounted if it was obtained with the context call
-        return externalFilesDir != null && Environment.getExternalStorageState(externalFilesDir).equals(Environment.MEDIA_MOUNTED);
+        return externalFilesDir != null &&
+                Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(externalFilesDir));
     }
 
     /**

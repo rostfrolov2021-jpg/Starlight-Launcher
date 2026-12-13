@@ -25,6 +25,8 @@ public class ApplicationStartupTest {
 
         @Override protected void attachBaseContext(Context base) {
             ShadowEnvironment.setExternalStorageState(Environment.MEDIA_MOUNTED);
+            // The Android path-based query has a separate state in Robolectric.
+            ShadowEnvironment.setExternalStorageState(base.getExternalFilesDir(null), Environment.MEDIA_MOUNTED);
             LauncherPreferences.DEFAULT_PREF = null;
             super.attachBaseContext(base);
             attachedWithPreferences = LauncherPreferences.DEFAULT_PREF != null;
@@ -73,5 +75,13 @@ public class ApplicationStartupTest {
         assertEquals(100f, LauncherPreferences.PREF_BUTTONSIZE, 0f);
         assertEquals(1.4f, LauncherPreferences.PREF_MOUSESPEED, 0.001f);
         assertEquals("my-world", LauncherPreferences.DEFAULT_PREF.getString("currentProfile", ""));
+    }
+
+    @Test public void unavailableGameDirectoryDoesNotBreakPreferences() {
+        StartupApp app = (StartupApp) RuntimeEnvironment.getApplication();
+        ShadowEnvironment.setExternalStorageState(app.getExternalFilesDir(null), Environment.MEDIA_UNMOUNTED);
+        assertFalse(Tools.checkStorageRoot(app));
+        assertNotNull(LauncherPreferences.initPreferences(app));
+        assertNotNull(LauncherPreferences.DEFAULT_PREF);
     }
 }

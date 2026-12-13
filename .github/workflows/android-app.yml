@@ -43,7 +43,7 @@ jobs:
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           suite = ET.parse("app_pojavlauncher/build/test-results/testDebugUnitTest/TEST-net.kdt.pojavlaunch.ApplicationStartupTest.xml").getroot()
-          if len(suite.findall("testcase")) < 4 or any(suite.findall(".//" + tag) for tag in ("skipped", "failure", "error")):
+          if len(suite.findall("testcase")) < 6 or any(suite.findall(".//" + tag) for tag in ("skipped", "failure", "error")):
               raise RuntimeError("Android application startup checks incomplete")
           print("PASS Android application startup and preference migration on API 33 and 34")
           PY
