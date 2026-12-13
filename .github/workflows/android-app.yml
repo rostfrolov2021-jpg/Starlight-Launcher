@@ -28,6 +28,11 @@ jobs:
             17
       - name: Android SDK components
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653" >/dev/null'
+      - name: Cache pinned Android archives
+        uses: actions/cache@v4
+        with:
+          path: artifacts/runtime-source
+          key: android-runtime-${{ hashFiles('android/scripts/prepare-runtime-assets.py', 'android/scripts/prepare-sdl.py', 'android/scripts/StarlightNatives.java') }}
       - name: Bundle and verify Android Java 8, 17, 21 and 25
         run: python3 scripts/prepare-runtime-assets.py
       - name: Prepare Minecraft 26.3 SDL and LWJGL libraries
