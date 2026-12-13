@@ -61,9 +61,11 @@ public class GameRuntimeTest {
     @Test public void olderProfilesKeepTheirOwnRuntimes() throws Exception {
         assertFalse(SdlGame.usesSdl(null));
         assertEquals(8, NewJREUtil.requiredJava(new JMinecraftVersionList.Version()));
-        for (int major : new int[]{17, 21}) {
+        for (int major : new int[]{21, 17, 21}) {
             NewJREUtil.installNewJreIfNeeded(activity, major, "test");
-            assertTrue(MultiRTUtils.isComplete("Internal-" + major, major));
+            String selected = Tools.getSelectedRuntime(LauncherProfiles.getCurrentProfile());
+            assertEquals("Internal-" + major, selected);
+            assertTrue(selected, MultiRTUtils.isComplete(selected, major));
         }
     }
 

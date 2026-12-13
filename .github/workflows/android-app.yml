@@ -48,6 +48,10 @@ jobs:
           if len(suite.findall("testcase")) < 6 or any(suite.findall(".//" + tag) for tag in ("skipped", "failure", "error")):
               raise RuntimeError("Android application startup checks incomplete")
           print("PASS Android application startup and preference migration on API 33 and 34")
+          runtime = ET.parse("app_pojavlauncher/build/test-results/testDebugUnitTest/TEST-net.kdt.pojavlaunch.GameRuntimeTest.xml").getroot()
+          if len(runtime.findall("testcase")) < 3 or any(runtime.findall(".//" + tag) for tag in ("skipped", "failure", "error")):
+              raise RuntimeError("Missing Android Java runtime tests")
+          print("PASS Minecraft 26.3 Java 25 selection, repair, failure rollback and 21/17 switching")
           PY
       - name: Verify distributable and Android signature
         run: |

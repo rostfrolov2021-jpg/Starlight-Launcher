@@ -83,12 +83,9 @@ public class NewJREUtil {
         MinecraftProfile minecraftProfile = LauncherProfiles.getCurrentProfile();
         String profileRuntime = Tools.getSelectedRuntime(minecraftProfile);
         Runtime runtime = MultiRTUtils.read(profileRuntime);
-        // Partly trust the user with his own selection, if the game can even try to run in this case
-        if (runtime.javaVersion >= gameRequiredVersion) {
-            // Check whether the selection is an internal runtime
-            InternalRuntime internalRuntime = getInternalRuntime(runtime);
-            // If it is, check if updates are available from the APK file
-            if (internalRuntime != null) install(activity, internalRuntime, game);
+        // A previously auto-selected Java 25 can break an older Forge/Vanilla profile.
+        // Keep compatible custom installations, but re-rank managed runtimes on every change.
+        if (runtime.javaVersion >= gameRequiredVersion && getInternalRuntime(runtime) == null) {
             return;
         }
 
@@ -129,8 +126,11 @@ public class NewJREUtil {
         // If it turns out the selected runtime is actually an internal one, attempt automatic installation or update
         if (internalRuntime != null) install(activity, internalRuntime, game);
 
-        minecraftProfile.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX + appropriateRuntime;
-        LauncherProfiles.write();
+        String selectedDir = Tools.LAUNCHERPROFILES_RTPREFIX + appropriateRuntime;
+        if (!selectedDir.equals(minecraftProfile.javaDir)) {
+            minecraftProfile.javaDir = selectedDir;
+            LauncherProfiles.write();
+        }
     }
 
     enum InternalRuntime {
