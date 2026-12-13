@@ -19,10 +19,12 @@ import net.kdt.pojavlaunch.utils.NotificationUtils;
 
 public class ContextAwareDoneListener implements AsyncMinecraftDownloader.DoneListener, ContextExecutorTask {
     private final String mErrorString;
+    private final String mLoaderErrorString;
     private final String mNormalizedVersionid;
 
     public ContextAwareDoneListener(Context baseContext, String versionId) {
         this.mErrorString = baseContext.getString(R.string.mc_download_failed);
+        this.mLoaderErrorString = baseContext.getString(R.string.starlight_loader_failed);
         this.mNormalizedVersionid = versionId;
     }
 
@@ -41,22 +43,25 @@ public class ContextAwareDoneListener implements AsyncMinecraftDownloader.DoneLi
     @Override
     public void onDownloadFailed(Throwable throwable) {
         if (throwable instanceof MinecraftDownloader.SignInRequired) {
+            String gameVersion = ((MinecraftDownloader.SignInRequired) throwable).versionId;
             ContextExecutor.execute(new ContextExecutorTask() {
                 @Override public void executeWithActivity(Activity activity) {
                     if (activity instanceof LauncherActivity && !activity.isFinishing() && !activity.isDestroyed())
-                        ((LauncherActivity) activity).promptForGameDownload(mNormalizedVersionid);
+                        ((LauncherActivity) activity).promptForGameDownload(gameVersion);
                     else executeWithApplication(activity);
                 }
 
                 @Override public void executeWithApplication(Context context) {
                     android.widget.Toast.makeText(context, context.getString(
-                            R.string.starlight_game_sign_in_reason, mNormalizedVersionid),
+                            R.string.starlight_game_sign_in_reason, gameVersion),
                             android.widget.Toast.LENGTH_LONG).show();
                 }
             });
             return;
         }
-        Tools.showErrorRemote(mErrorString, throwable);
+        if (throwable instanceof MinecraftDownloader.LoaderFailure) {
+            Tools.showErrorRemote(mLoaderErrorString, throwable);
+        } else Tools.showErrorRemote(mErrorString, throwable);
     }
 
     @Override

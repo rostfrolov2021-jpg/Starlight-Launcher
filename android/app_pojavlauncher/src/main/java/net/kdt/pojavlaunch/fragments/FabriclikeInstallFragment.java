@@ -297,6 +297,7 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
         return (ModloaderListenerProxy) ExtraCore.getValue(mExtraTag);
     }
     private void setListenerProxy(ModloaderListenerProxy listenerProxy) {
-        ExtraCore.setValue(mExtraTag, listenerProxy);
+        if (listenerProxy == null) ExtraCore.removeValue(mExtraTag);
+        else ExtraCore.setValue(mExtraTag, listenerProxy);
     }
 }

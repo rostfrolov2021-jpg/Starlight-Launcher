@@ -1,6 +1,8 @@
 <resources>
-    <string name="starlight_game_sign_in_title">Microsoft sign-in required</string>
-    <string name="starlight_game_sign_in_reason">Some files for Minecraft %1$s are missing or damaged. Select a saved Microsoft account or sign in, then tap Play again to download them. A local profile can launch installed versions.</string>
+    <string name="starlight_pack_ready">Modpack installed. Select it in My instances.</string>
+    <string name="starlight_game_sign_in_title">Game installation required</string>
+    <string name="starlight_game_sign_in_reason">This instance needs Minecraft Java %1$s. To install or repair the game, select a Microsoft account with access and tap Play. Local profiles can select an installed version.</string>
+    <string name="starlight_loader_failed">Could not prepare the mod loader. Check your connection and reinstall the loader for the selected game version.</string>
     <string name="starlight_game_sign_in">Sign in with Microsoft</string>
     <string name="starlight_crash_title">Starlight encountered an error</string>
     <string name="starlight_crash_saved">The report was saved in app storage. You can copy it below.</string>

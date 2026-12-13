@@ -49,10 +49,15 @@ public class ModpackInstaller {
 
         } finally {
             modpackFile.delete();
-            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
         }
         if(modLoaderInfo == null) {
             return null;
+        }
+
+        // Do not publish a half-installed Fabric/Quilt instance if a repository is down.
+        if (!modLoaderInfo.requiresGuiInstallation()) {
+            ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.fabric_dl_progress, modLoaderInfo.getVersionId());
+            if (!modLoaderInfo.installPackLoader()) throw new IOException("Cannot install modpack loader");
         }
 
         // Create the instance
@@ -63,7 +68,8 @@ public class ModpackInstaller {
         profile.icon = ModIconCache.getBase64Image(modDetail.getIconCacheTag());
 
 
-        LauncherProfiles.mainProfileJson.profiles.put(modpackName, profile);
+        LauncherProfiles.load();
+        LauncherProfiles.insertMinecraftProfile(profile);
         LauncherProfiles.write();
 
         return modLoaderInfo;

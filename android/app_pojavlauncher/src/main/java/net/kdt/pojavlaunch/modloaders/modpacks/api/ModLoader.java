@@ -102,4 +102,10 @@ public class ModLoader {
     private FabriclikeDownloadTask createFabriclikeTask(ModloaderDownloadListener modloaderDownloadListener, FabriclikeUtils utils) {
         return new FabriclikeDownloadTask(modloaderDownloadListener, utils, minecraftVersion, modLoaderVersion, false);
     }
+
+    boolean installPackLoader() throws java.io.IOException {
+        if (modLoaderType != MOD_LOADER_FABRIC && modLoaderType != MOD_LOADER_QUILT) return false;
+        FabriclikeUtils utils = modLoaderType == MOD_LOADER_FABRIC ? FabriclikeUtils.FABRIC_UTILS : FabriclikeUtils.QUILT_UTILS;
+        return FabriclikeDownloadTask.install(utils, minecraftVersion, modLoaderVersion, false);
+    }
 }

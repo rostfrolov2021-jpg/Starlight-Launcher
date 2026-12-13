@@ -18,6 +18,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.mirrors.DownloadMirror;
 import net.kdt.pojavlaunch.mirrors.MirrorTamperedException;
+import net.kdt.pojavlaunch.modloaders.LoaderLibraries;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.utils.DownloadUtils;
 import net.kdt.pojavlaunch.utils.FileUtils;
@@ -55,10 +56,24 @@ public class MinecraftDownloader {
     private static final ThreadLocal<byte[]> sThreadLocalDownloadBuffer = new ThreadLocal<>();
 
     private boolean isLocalProfile = true;
+    private String baseVersion;
+    private final Set<String> versionChain = new java.util.HashSet<>();
+    private final LoaderLibraries.Source loaderSource;
+
+    public MinecraftDownloader() { this(LoaderLibraries.MAVEN); }
+    MinecraftDownloader(LoaderLibraries.Source loaderSource) { this.loaderSource = loaderSource; }
+
+    public static final class LoaderFailure extends IOException {
+        LoaderFailure(String versionId, Throwable cause) {
+            super("Cannot prepare mod loader " + versionId, cause);
+        }
+    }
 
     public static final class SignInRequired extends IOException {
-        SignInRequired(File file) {
+        public final String versionId;
+        SignInRequired(String versionId, File file) {
             super("Microsoft sign-in required to install or repair " + file.getName());
+            this.versionId = versionId;
         }
     }
 
@@ -66,7 +81,7 @@ public class MinecraftDownloader {
     private void requireCachedFile(File file, String sha1) throws IOException {
         if (!file.isFile() || !file.canRead() || file.length() == 0 ||
                 (Tools.isValidString(sha1) && !Tools.compareSHA1(file, sha1))) {
-            throw new SignInRequired(file);
+            throw new SignInRequired(baseVersion, file);
         }
     }
 
@@ -114,6 +129,10 @@ public class MinecraftDownloader {
         SpeedCalculator speedCalculator = new SpeedCalculator();
 
         mTargetJarFile = createGameJarPath(versionName);
+        versionChain.clear();
+        baseVersion = versionName;
+        mSourceJarFile = null;
+        mTotalSize = mTotalFileCount = 0;
         mScheduledDownloadTasks = new ArrayList<>();
         mDeclaredNatives = new ArrayList<>();
         mProcessedFileCounter = new AtomicLong(0);
@@ -127,7 +146,11 @@ public class MinecraftDownloader {
         }
 
         if (mScheduledDownloadTasks.isEmpty()) {
-            if (isLocalProfile) requireCachedFile(mTargetJarFile, null);
+            if (isLocalProfile) {
+                if (mSourceJarFile == null) mSourceJarFile = createGameJarPath(baseVersion);
+                requireCachedFile(mSourceJarFile, null);
+                ensureJarFileCopy();
+            }
             else if (!mTargetJarFile.isFile()) throw new IOException("Missing client JAR for " + versionName);
             return;
         }
@@ -281,20 +304,41 @@ public class MinecraftDownloader {
      * @throws IOException if the download of any of the metadata files fails
      */
     private boolean downloadAndProcessMetadata(Activity activity, JMinecraftVersionList.Version verInfo, String versionName) throws IOException, MirrorTamperedException {
+        if (!Tools.isValidString(versionName) || versionName.contains("/") || versionName.contains("\\")
+                || versionName.equals(".") || versionName.equals("..") || versionChain.size() >= 16
+                || !versionChain.add(versionName))
+            throw new LoaderFailure(versionName, new IOException("Invalid version inheritance"));
+        baseVersion = versionName;
+        boolean loaderId = versionName.startsWith("fabric-loader-") || versionName.startsWith("quilt-loader-")
+                || versionName.contains("-forge-") || versionName.startsWith("bta-")
+                || versionName.contains("-OptiFine");
         File versionJsonFile;
         if(verInfo != null) versionJsonFile = downloadGameJson(verInfo);
         else {
             versionJsonFile = createGameJsonPath(versionName);
+            if (loaderId && (!versionJsonFile.isFile() || versionJsonFile.length() == 0))
+                throw new LoaderFailure(versionName, new IOException("Missing loader profile"));
             if (isLocalProfile) requireCachedFile(versionJsonFile, null);
         }
         if(versionJsonFile.canRead())  {
-            verInfo = Tools.GLOBAL_GSON.fromJson(Tools.read(versionJsonFile), JMinecraftVersionList.Version.class);
+            try {
+                verInfo = Tools.GLOBAL_GSON.fromJson(Tools.read(versionJsonFile), JMinecraftVersionList.Version.class);
+                if (verInfo == null) throw new com.google.gson.JsonSyntaxException("Empty profile");
+            } catch (com.google.gson.JsonParseException malformed) {
+                if (loaderId) throw new LoaderFailure(versionName, malformed);
+                throw new IOException("Invalid version metadata for " + versionName, malformed);
+            }
         } else {
             throw new IOException("Unable to read Version JSON for version " + versionName);
         }
 
-        if (isLocalProfile && !Tools.isValidString(verInfo.inheritsFrom) && !createGameJarPath(versionName).isFile())
-            throw new SignInRequired(createGameJarPath(versionName));
+        boolean inherited = Tools.isValidString(verInfo.inheritsFrom);
+        if (loaderId && !inherited && getClientInfo(verInfo) == null && !createGameJarPath(versionName).isFile())
+            throw new LoaderFailure(versionName, new IOException("Incomplete loader metadata"));
+        if (isLocalProfile && !inherited) {
+            mSourceJarFile = createGameJarPath(versionName);
+            if (!mSourceJarFile.isFile()) throw new SignInRequired(baseVersion, mSourceJarFile);
+        }
 
         if(activity != null && !NewJREUtil.installNewJreIfNeeded(activity, verInfo)){
             return false;
@@ -307,14 +351,21 @@ public class MinecraftDownloader {
         MinecraftClientInfo minecraftClientInfo = getClientInfo(verInfo);
         if(minecraftClientInfo != null) scheduleGameJarDownload(minecraftClientInfo, versionName);
 
-        if(verInfo.libraries != null) scheduleLibraryDownloads(verInfo.libraries);
+        if (verInfo.libraries != null && !(isLocalProfile && inherited))
+            scheduleLibraryDownloads(verInfo.libraries);
 
         if(verInfo.logging != null) scheduleLoggingAssetDownloadIfNeeded(verInfo.logging);
 
-        if(Tools.isValidString(verInfo.inheritsFrom)) {
+        if(inherited) {
             JMinecraftVersionList.Version inheritedVersion = AsyncMinecraftDownloader.getListedVersion(verInfo.inheritsFrom);
-            // Infinite inheritance !?! :noway:
-            return downloadAndProcessMetadata(activity, inheritedVersion, verInfo.inheritsFrom);
+            if (!downloadAndProcessMetadata(activity, inheritedVersion, verInfo.inheritsFrom)) return false;
+            if (isLocalProfile) {
+                try {
+                    LoaderLibraries.prepare(verInfo.libraries, new File(Tools.DIR_HOME_LIBRARY), loaderSource);
+                } catch (IOException | RuntimeException e) {
+                    throw new LoaderFailure(versionName, e);
+                }
+            }
         }
         return true;
     }
@@ -326,7 +377,7 @@ public class MinecraftDownloader {
     private void scheduleDownload(File targetFile, int downloadClass, String url, String sha1,
                                   long size, boolean skipIfFailed) throws IOException {
         if (isLocalProfile) {
-            if (!targetFile.isFile()) throw new SignInRequired(targetFile);
+            if (!targetFile.isFile()) throw new SignInRequired(baseVersion, targetFile);
             if (size <= 0) mUseFileCounter = true;
         } else {
             FileUtils.ensureParentDirectory(targetFile);
@@ -376,13 +427,13 @@ public class MinecraftDownloader {
                 scheduleNativeLibraryDownload(MAVEN_CENTRAL_REPO1, dependentLibrary);
             }
             String libArtifactPath = Tools.artifactToPath(dependentLibrary);
-            String sha1 = null, url = null;
+            String sha1 = dependentLibrary.sha1, url = null;
             long size = 0;
             boolean skipIfFailed = false;
             if(dependentLibrary.downloads != null) {
                 if(dependentLibrary.downloads.artifact != null) {
                     MinecraftLibraryArtifact artifact = dependentLibrary.downloads.artifact;
-                    sha1 = artifact.sha1;
+                    if (Tools.isValidString(artifact.sha1)) sha1 = artifact.sha1;
                     url = artifact.url;
                     size = artifact.size;
                 } else {
@@ -565,7 +616,7 @@ public class MinecraftDownloader {
         }
         
         private void downloadFile() throws Exception {
-            if (isLocalProfile) throw new SignInRequired(mTargetPath);
+            if (isLocalProfile) throw new SignInRequired(baseVersion, mTargetPath);
 
             try {
                 DownloadUtils.ensureSha1(mTargetPath, mTargetSha1, () -> {

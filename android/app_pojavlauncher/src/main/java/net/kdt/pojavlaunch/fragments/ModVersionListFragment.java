@@ -15,6 +15,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.LauncherActivity;
+import net.kdt.pojavlaunch.tasks.MinecraftDownloader;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.mirrors.DownloadMirror;
@@ -146,12 +148,15 @@ public abstract class ModVersionListFragment<T> extends Fragment implements Runn
             getTaskProxy().detachListener();
             setTaskProxy(null);
             mExpandableListView.setEnabled(true);
-            Tools.showError(context, e);
+            if (e instanceof MinecraftDownloader.SignInRequired && getActivity() instanceof LauncherActivity) {
+                ((LauncherActivity) getActivity()).promptForGameDownload(((MinecraftDownloader.SignInRequired) e).versionId);
+            } else Tools.showError(context, e);
         });
     }
 
     private void setTaskProxy(ModloaderListenerProxy proxy) {
-        ExtraCore.setValue(mExtraTag, proxy);
+        if (proxy == null) ExtraCore.removeValue(mExtraTag);
+        else ExtraCore.setValue(mExtraTag, proxy);
     }
 
     private ModloaderListenerProxy getTaskProxy() {

@@ -54,10 +54,17 @@ public interface ModpackApi {
         PojavApplication.sExecutorService.execute(() -> {
             try {
                 ModLoader loaderInfo = installMod(modDetail, selectedVersion);
-                if (loaderInfo == null) return;
-                loaderInfo.getDownloadTask(new NotificationDownloadListener(context, loaderInfo)).run();
-            }catch (IOException e) {
+                if (loaderInfo == null) throw new IOException("Unsupported modpack loader");
+                if (loaderInfo.requiresGuiInstallation()) {
+                    loaderInfo.getDownloadTask(new NotificationDownloadListener(context, loaderInfo)).run();
+                } else {
+                    Tools.runOnUiThread(() -> android.widget.Toast.makeText(context,
+                            R.string.starlight_pack_ready, android.widget.Toast.LENGTH_LONG).show());
+                }
+            } catch (IOException | RuntimeException e) {
                 Tools.showErrorRemote(context, R.string.modpack_install_download_failed, e);
+            } finally {
+                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
             }
         });
     }

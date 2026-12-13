@@ -1,6 +1,8 @@
 <resources>
-    <string name="starlight_game_sign_in_title">Нужен вход в Microsoft</string>
-    <string name="starlight_game_sign_in_reason">Некоторые файлы Minecraft %1$s отсутствуют или повреждены. Для загрузки выберите сохранённый аккаунт Microsoft или войдите в него, затем снова нажмите «Играть». С локальным профилем можно запускать уже установленные версии.</string>
+    <string name="starlight_pack_ready">Модпак установлен. Выберите его в разделе «Мои сборки».</string>
+    <string name="starlight_game_sign_in_title">Требуется установка игры</string>
+    <string name="starlight_game_sign_in_reason">Для этой сборки нужна Minecraft Java %1$s. Чтобы установить или восстановить игру, выберите аккаунт Microsoft с доступом к ней и нажмите «Играть». С локальным профилем можно выбрать уже установленную версию.</string>
+    <string name="starlight_loader_failed">Не удалось подготовить загрузчик модов. Проверьте соединение и повторите установку загрузчика для выбранной версии игры.</string>
     <string name="starlight_game_sign_in">Войти через Microsoft</string>
     <string name="starlight_crash_title">Произошла ошибка в Starlight</string>
     <string name="starlight_crash_saved">Отчёт сохранён в памяти приложения. Вы можете скопировать его ниже.</string>

@@ -90,14 +90,15 @@ public class OptiFineDownloadTask implements Runnable, Tools.DownloaderFeedback,
     public boolean downloadMinecraft(String minecraftVersion) {
         // the string is always normalized
         JMinecraftVersionList.Version minecraftJsonVersion = AsyncMinecraftDownloader.getListedVersion(minecraftVersion);
-        if(minecraftJsonVersion == null) return false;
+        // An installed version can still be checked when the version list is offline.
         try {
             synchronized (mMinecraftDownloadLock) {
                 new MinecraftDownloader().start(activity, minecraftJsonVersion, minecraftVersion, this);
                 mMinecraftDownloadLock.wait();
             }
         }catch (InterruptedException e) {
-            e.printStackTrace();
+            Thread.currentThread().interrupt();
+            mDownloaderThrowable = e;
         }
         return mDownloaderThrowable == null;
     }

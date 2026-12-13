@@ -9,6 +9,8 @@ public class DependentLibrary {
     public String name;
     public LibraryDownloads downloads;
     public String url;
+    // Fabric metadata places checksums directly on the Maven coordinate.
+    public String sha1;
 
     @Keep
 	public static class LibraryDownloads {

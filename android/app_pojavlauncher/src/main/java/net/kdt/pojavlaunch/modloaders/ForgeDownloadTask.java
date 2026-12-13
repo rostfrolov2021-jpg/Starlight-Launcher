@@ -48,7 +48,16 @@ public class ForgeDownloadTask implements Runnable, Tools.DownloaderFeedback {
         try {
             File destinationFile = new File(Tools.DIR_CACHE, "forge-installer.jar");
             byte[] buffer = new byte[8192];
-            DownloadUtils.downloadFileMonitored(mDownloadUrl, destinationFile, buffer, this);
+            String expected = DownloadUtils.downloadString(mDownloadUrl + ".sha1").trim();
+            if (!expected.matches("[a-fA-F0-9]{40}")) throw new IOException("Missing Forge installer checksum");
+            File pending = File.createTempFile("forge-", ".part", Tools.DIR_CACHE);
+            try {
+                DownloadUtils.downloadFileMonitored(mDownloadUrl, pending, buffer, this);
+                if (!Tools.compareSHA1(pending, expected)) throw new IOException("Forge installer checksum mismatch");
+                if (!pending.renameTo(destinationFile)) throw new IOException("Cannot save Forge installer");
+            } finally {
+                if (pending.exists() && !pending.delete()) android.util.Log.w("Starlight", "Temporary installer remains");
+            }
             mListener.onDownloadFinished(destinationFile);
         }catch (FileNotFoundException e) {
             mListener.onDataNotAvailable();
