@@ -53,11 +53,15 @@ public class CallbackBridge {
     public static void sendCursorPos(float x, float y) {
         mouseX = x;
         mouseY = y;
-        nativeSendCursorPos(mouseX, mouseY);
+        if (SdlGame.active) SdlGame.move(x, y);
+        else nativeSendCursorPos(mouseX, mouseY);
     }
 
     public static void sendKeycode(int keycode, char keychar, int scancode, int modifiers, boolean isDown) {
-        // TODO CHECK: This may cause input issue, not receive input!
+        if (SdlGame.active) {
+            SdlGame.key(keycode, keychar, isDown);
+            return;
+        }
         if(keycode != 0)  nativeSendKey(keycode,scancode,isDown ? 1 : 0, modifiers);
         if(isDown && keychar != '\u0000') {
             nativeSendCharMods(keychar,modifiers);
@@ -66,6 +70,10 @@ public class CallbackBridge {
     }
 
     public static void sendChar(char keychar, int modifiers){
+        if (SdlGame.active) {
+            SdlGame.key(0, keychar, true);
+            return;
+        }
         nativeSendCharMods(keychar,modifiers);
         nativeSendChar(keychar);
     }
@@ -93,7 +101,8 @@ public class CallbackBridge {
 
     public static void sendMouseKeycode(int button, int modifiers, boolean isDown) {
         // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
-        nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
+        if (SdlGame.active) SdlGame.button(button, isDown);
+        else nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
     }
 
     public static void sendMouseKeycode(int keycode) {
@@ -102,11 +111,13 @@ public class CallbackBridge {
     }
     
     public static void sendScroll(double xoffset, double yoffset) {
-        nativeSendScroll(xoffset, yoffset);
+        if (SdlGame.active) SdlGame.scroll(xoffset, yoffset);
+        else nativeSendScroll(xoffset, yoffset);
     }
 
     public static void sendUpdateWindowSize(int w, int h) {
-        nativeSendScreenSize(w, h);
+        if (SdlGame.active) SdlGame.resize(w, h);
+        else nativeSendScreenSize(w, h);
     }
 
     public static boolean isGrabbing() {
@@ -190,7 +201,7 @@ public class CallbackBridge {
     //Called from JRE side
     @SuppressWarnings("unused")
     @Keep
-    private static void onGrabStateChanged(final boolean grabbing) {
+    public static void onGrabStateChanged(final boolean grabbing) {
         isGrabbing = grabbing;
         sChoreographer.postFrameCallbackDelayed((time) -> {
             // If the grab re-changed, skip notify process

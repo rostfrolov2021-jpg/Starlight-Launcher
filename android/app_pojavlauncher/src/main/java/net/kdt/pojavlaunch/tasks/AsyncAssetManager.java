@@ -1,7 +1,7 @@
 package net.kdt.pojavlaunch.tasks;
 
 
-import static net.kdt.pojavlaunch.Architecture.archAsString;
+import net.kdt.pojavlaunch.NewJREUtil;
 import static net.kdt.pojavlaunch.PojavApplication.sExecutorService;
 
 import android.content.Context;
@@ -40,26 +40,17 @@ public class AsyncAssetManager {
         String exactJREName = MultiRTUtils.getExactJreName(8);
         if(current_rt_version == null && exactJREName != null && !exactJREName.equals("Internal")/*this clause is for when the internal runtime is goofed*/) return;
         if(rt_version == null) return;
-        if(rt_version.equals(current_rt_version)) return;
+        if(rt_version.equals(current_rt_version) && MultiRTUtils.isComplete("Internal", 8)) return;
 
         // Advertise extraction before scheduling so the launcher cannot start an installer early.
         ProgressLayout.setProgress(ProgressLayout.UNPACK_RUNTIME, 0);
-        String finalRt_version = rt_version;
         sExecutorService.execute(() -> {
-
-            synchronized (MultiRTUtils.class) {
             try {
-                if (finalRt_version.equals(MultiRTUtils.readInternalRuntimeVersion("Internal"))) return;
-                MultiRTUtils.installRuntimeNamedBinpack(
-                        am.open("components/jre/universal.tar.xz"),
-                        am.open("components/jre/bin-" + archAsString(Tools.DEVICE_ARCHITECTURE) + ".tar.xz"),
-                        "Internal", finalRt_version);
-                MultiRTUtils.postPrepare("Internal");
-            }catch (IOException e) {
+                NewJREUtil.ensureLegacy(am);
+            } catch (IOException e) {
                 Log.e("JREAuto", "Internal JRE unpack failed", e);
             } finally {
                 ProgressLayout.clearProgress(ProgressLayout.UNPACK_RUNTIME);
-            }
             }
         });
     }

@@ -44,7 +44,7 @@ public class MultiRTUtils {
         ArrayList<Runtime> runtimes = new ArrayList<>();
         File[] files = RUNTIME_FOLDER.listFiles();
         if(files != null) for(File f : files) {
-            runtimes.add(read(f.getName()));
+            if (f.isDirectory() && !f.getName().startsWith(".")) runtimes.add(read(f.getName()));
         }
         else throw new RuntimeException("The runtime directory does not exist");
 
@@ -94,24 +94,49 @@ public class MultiRTUtils {
         copyDummyNativeLib("libawt_xawt.so", dest, libFolder);
     }
 
-    public static void installRuntimeNamedBinpack(InputStream universalFileInputStream, InputStream platformBinsInputStream, String name, String binpackVersion) throws IOException {
-        File dest = new File(RUNTIME_FOLDER,"/"+name);
-        if(dest.exists()) FileUtils.deleteDirectory(dest);
-        installRuntimeNamedNoRemove(universalFileInputStream,dest);
-        installRuntimeNamedNoRemove(platformBinsInputStream,dest);
-
-        unpack200(NATIVE_LIB_DIR,RUNTIME_FOLDER + "/" + name);
-
-        File binpack_verfile = new File(RUNTIME_FOLDER,"/"+name+"/pojav_version");
-        FileOutputStream fos = new FileOutputStream(binpack_verfile);
-        fos.write(binpackVersion.getBytes());
-        fos.close();
-
-        ProgressLayout.clearProgress(ProgressLayout.UNPACK_RUNTIME);
-
-        forceReread(name);
+    public static boolean isComplete(String name, int major) {
+        File root = new File(RUNTIME_FOLDER, name);
+        Runtime rt = forceReread(name);
+        if (rt.javaVersion != major || !"aarch64".equals(rt.arch)) return false;
+        File lib = new File(root, major == 8 ? "lib/aarch64" : "lib");
+        File vm = new File(lib, "server/libjvm.so");
+        return vm.length() > 0 && new File(lib, "libjava.so").length() > 0
+                && new File(lib, "libawt_xawt.so").length() > 0
+                && new File(root, major == 8 ? "lib/rt.jar" : "lib/modules").length() > 0
+                && (major == 8 || new File(lib, "libjli.so").length() > 0);
     }
 
+    public static synchronized void installRuntimeNamedBinpack(InputStream common, InputStream binary,
+                                                               String name, String version, int major) throws IOException {
+        File dest = new File(RUNTIME_FOLDER, name);
+        File stage = new File(RUNTIME_FOLDER, "." + name + ".installing");
+        File backup = new File(RUNTIME_FOLDER, "." + name + ".previous");
+        try {
+            if (!dest.exists() && backup.exists() && !backup.renameTo(dest))
+                throw new IOException("Cannot recover " + name);
+            if (stage.exists()) FileUtils.deleteDirectory(stage);
+            uncompressTarXZ(common, stage);
+            uncompressTarXZ(binary, stage);
+            if (major == 8) unpack200(NATIVE_LIB_DIR, stage.getAbsolutePath());
+            forceReread(stage.getName());
+            postPrepare(stage.getName());
+            if (!isComplete(stage.getName(), major))
+                throw new IOException("Incomplete Java " + major + " runtime");
+            Tools.write(new File(stage, "pojav_version").getAbsolutePath(), version);
+            if (backup.exists()) FileUtils.deleteDirectory(backup);
+            if (dest.exists() && !dest.renameTo(backup)) throw new IOException("Cannot back up " + name);
+            if (!stage.renameTo(dest)) {
+                if (backup.exists() && !backup.renameTo(dest)) throw new IOException("Cannot restore " + name);
+                throw new IOException("Cannot activate " + name);
+            }
+            forceReread(name);
+            FileUtils.deleteQuietly(backup);
+        } finally {
+            sCache.remove(stage.getName());
+            FileUtils.deleteQuietly(stage);
+            ProgressLayout.clearProgress(ProgressLayout.UNPACK_RUNTIME);
+        }
+    }
 
     public static String readInternalRuntimeVersion(String name) {
         File versionFile = new File(RUNTIME_FOLDER,"/" + name + "/pojav_version");
@@ -170,7 +195,7 @@ public class MultiRTUtils {
             }else{
                 returnRuntime =  new Runtime(name);
             }
-        }catch(IOException e) {
+        }catch(IOException | NumberFormatException | ArrayIndexOutOfBoundsException e) {
             returnRuntime =  new Runtime(name);
         }
         sCache.put(name, returnRuntime);
@@ -210,18 +235,12 @@ public class MultiRTUtils {
         os.close();
     }
 
-    private static void installRuntimeNamedNoRemove(InputStream runtimeInputStream, File dest) throws IOException {
-        uncompressTarXZ(runtimeInputStream,dest);
-        runtimeInputStream.close();
-    }
-
     private static void uncompressTarXZ(final InputStream tarFileInputStream, final File dest) throws IOException {
         net.kdt.pojavlaunch.utils.FileUtils.ensureDirectory(dest);
 
         byte[] buffer = new byte[8192];
-        TarArchiveInputStream tarIn = new TarArchiveInputStream(
-                new XZCompressorInputStream(tarFileInputStream)
-        );
+        try (TarArchiveInputStream tarIn = new TarArchiveInputStream(
+                new XZCompressorInputStream(tarFileInputStream))) {
         TarArchiveEntry tarEntry = tarIn.getNextTarEntry();
         // tarIn is a TarArchiveInputStream
         while (tarEntry != null) {
@@ -231,25 +250,35 @@ public class MultiRTUtils {
             ProgressLayout.setProgress(ProgressLayout.UNPACK_RUNTIME, 100, R.string.global_unpacking, tarEntryName);
 
             File destPath = new File(dest, tarEntry.getName());
+            String root = dest.getCanonicalPath();
+            String path = destPath.getCanonicalPath();
+            if (path.equals(root) && tarEntry.isDirectory()) {
+                tarEntry = tarIn.getNextTarEntry();
+                continue;
+            }
+            if (!path.startsWith(root + File.separator)) throw new IOException("Invalid runtime path " + tarEntryName);
             net.kdt.pojavlaunch.utils.FileUtils.ensureParentDirectory(destPath);
             if (tarEntry.isSymbolicLink()) {
+                File link = new File(destPath.getParentFile(), tarEntry.getLinkName());
+                if (new File(tarEntry.getLinkName()).isAbsolute()
+                        || !link.getCanonicalPath().startsWith(root + File.separator))
+                    throw new IOException("Invalid runtime symlink " + tarEntryName);
                 try {
-                    // android.system.Os
-                    // Libcore one support all Android versions
-                    Os.symlink(tarEntry.getName(), tarEntry.getLinkName());
-                } catch (Throwable e) {
-                    Log.e("MultiRT", e.toString());
+                    Os.symlink(tarEntry.getLinkName(), destPath.getAbsolutePath());
+                } catch (android.system.ErrnoException e) {
+                    Log.w("MultiRT", "Skipped symbolic link " + tarEntryName, e);
                 }
 
             } else if (tarEntry.isDirectory()) {
                 net.kdt.pojavlaunch.utils.FileUtils.ensureDirectory(destPath);
             } else if (!destPath.exists() || destPath.length() != tarEntry.getSize()) {
-                FileOutputStream os = new FileOutputStream(destPath);
-                IOUtils.copyLarge(tarIn, os, buffer);
-                os.close();
+                try (FileOutputStream os = new FileOutputStream(destPath)) {
+                    if (IOUtils.copyLarge(tarIn, os, buffer) != tarEntry.getSize())
+                        throw new IOException("Truncated runtime file " + tarEntryName);
+                }
             }
             tarEntry = tarIn.getNextTarEntry();
         }
-        tarIn.close();
+        }
     }
 }

@@ -183,9 +183,16 @@ android {
     }
 
     buildToolsVersion = '34.0.0'
+    sourceSets.main {
+        java.srcDir 'build/generated/starlight/java'
+        assets.srcDir 'build/generated/starlight/assets'
+        jniLibs.srcDir 'build/generated/starlight/jniLibs'
+    }
+
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.all {
+            testLogging { exceptionFormat 'full' }
             systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
         }
     }

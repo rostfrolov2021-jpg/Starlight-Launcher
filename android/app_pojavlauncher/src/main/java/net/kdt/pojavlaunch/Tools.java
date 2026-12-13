@@ -321,6 +321,11 @@ public final class Tools {
         List<String> javaArgList = new ArrayList<>();
 
         getCacioJavaArgs(javaArgList, runtime.javaVersion == 8);
+        if (runtime.javaVersion >= 25) {
+            javaArgList.add("--enable-native-access=ALL-UNNAMED");
+            javaArgList.add("--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED");
+            javaArgList.add("-XX:StackShadowPages=32");
+        }
 
         if (versionInfo.logging != null) {
             String configFile = Tools.DIR_DATA + "/security/" + versionInfo.logging.client.file.id.replace("client", "log4j-rce-patch");
@@ -338,8 +343,10 @@ public final class Tools {
         }
 
         javaArgList.addAll(Arrays.asList(getMinecraftJVMArgs(versionId, gamedir)));
+        String platformClasspath = SdlGame.active
+                ? SdlGame.prepareClasspath(activity, javaArgList) : getLWJGL3ClassPath();
         javaArgList.add("-cp");
-        javaArgList.add(launchClassPath + ":" + getLWJGL3ClassPath());
+        javaArgList.add(launchClassPath + ":" + platformClasspath);
 
         javaArgList.add(versionInfo.mainClass);
         javaArgList.addAll(Arrays.asList(launchArgs));
@@ -491,6 +498,7 @@ public final class Tools {
         varArgMap.put("auth_player_name", username);
         varArgMap.put("auth_uuid", profile.profileId.replace("-", ""));
         varArgMap.put("auth_xuid", profile.xuid);
+        varArgMap.put("clientid", "00000000402b5328");
         varArgMap.put("assets_root", Tools.ASSETS_PATH);
         varArgMap.put("assets_index_name", versionInfo.assets);
         varArgMap.put("game_assets", Tools.ASSETS_PATH);
@@ -871,7 +879,9 @@ public final class Tools {
 
     public static String[] generateLibClasspath(JMinecraftVersionList.Version info) {
         List<String> libDir = new ArrayList<>();
+        boolean sdl = SdlGame.usesSdl(info.libraries);
         for (DependentLibrary libItem: info.libraries) {
+            if (libItem.name.startsWith("org.lwjgl:") && (!sdl || !SdlGame.isJavaModule(libItem.name))) continue;
             if(!checkRules(libItem.rules)) continue;
             libDir.add(Tools.DIR_HOME_LIBRARY + "/" + artifactToPath(libItem));
         }

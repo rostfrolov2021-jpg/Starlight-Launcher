@@ -14,6 +14,7 @@ import net.kdt.pojavlaunch.JAssetInfo;
 import net.kdt.pojavlaunch.JAssets;
 import net.kdt.pojavlaunch.JMinecraftVersionList;
 import net.kdt.pojavlaunch.NewJREUtil;
+import net.kdt.pojavlaunch.SdlGame;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.mirrors.DownloadMirror;
@@ -87,7 +88,7 @@ public class MinecraftDownloader {
 
     /**
      * Start the game version download process on the global executor service.
-     * @param activity Activity, used for automatic installation of JRE 17 if needed
+     * @param activity Activity, used to install the Java runtime selected from the full version chain
      * @param version The JMinecraftVersionList.Version from the version list, if available
      * @param realVersion The version ID (necessary)
      * @param listener The download status listener
@@ -117,7 +118,6 @@ public class MinecraftDownloader {
 
     /**
      * Download the game version.
-     * @param activity Activity, used for automatic installation of JRE 17 if needed
      * @param verInfo The JMinecraftVersionList.Version from the version list, if available
      * @param versionName The version ID (necessary)
      * @throws Exception when an exception occurs in the function body or in any of the downloading threads.
@@ -141,9 +141,8 @@ public class MinecraftDownloader {
         mDownloaderThreadException = new AtomicReference<>(null);
         mUseFileCounter = false;
 
-        if(!downloadAndProcessMetadata(activity, verInfo, versionName)) {
-            throw new RuntimeException(activity.getString(R.string.exception_failed_to_unpack_jre17));
-        }
+        int requiredJava = downloadAndProcessMetadata(verInfo, versionName);
+        if (activity != null) NewJREUtil.installNewJreIfNeeded(activity, requiredJava, versionName);
 
         if (mScheduledDownloadTasks.isEmpty()) {
             if (isLocalProfile) {
@@ -300,10 +299,10 @@ public class MinecraftDownloader {
      * @param activity Activity, used for automatic installation of JRE 17 if needed
      * @param verInfo The JMinecraftVersionList.Version from the version list, if available
      * @param versionName The version ID (necessary)
-     * @return false if JRE17 installation failed, true otherwise
+     * @return highest Java requirement across the game and loader
      * @throws IOException if the download of any of the metadata files fails
      */
-    private boolean downloadAndProcessMetadata(Activity activity, JMinecraftVersionList.Version verInfo, String versionName) throws IOException, MirrorTamperedException {
+    private int downloadAndProcessMetadata(JMinecraftVersionList.Version verInfo, String versionName) throws IOException, MirrorTamperedException {
         if (!Tools.isValidString(versionName) || versionName.contains("/") || versionName.contains("\\")
                 || versionName.equals(".") || versionName.equals("..") || versionChain.size() >= 16
                 || !versionChain.add(versionName))
@@ -340,9 +339,7 @@ public class MinecraftDownloader {
             if (!mSourceJarFile.isFile()) throw new SignInRequired(baseVersion, mSourceJarFile);
         }
 
-        if(activity != null && !NewJREUtil.installNewJreIfNeeded(activity, verInfo)){
-            return false;
-        }
+        int requiredJava = NewJREUtil.requiredJava(verInfo);
 
         JAssets assets = downloadAssetsIndex(verInfo);
         if(assets != null) scheduleAssetDownloads(assets);
@@ -358,7 +355,7 @@ public class MinecraftDownloader {
 
         if(inherited) {
             JMinecraftVersionList.Version inheritedVersion = AsyncMinecraftDownloader.getListedVersion(verInfo.inheritsFrom);
-            if (!downloadAndProcessMetadata(activity, inheritedVersion, verInfo.inheritsFrom)) return false;
+            requiredJava = Math.max(requiredJava, downloadAndProcessMetadata(inheritedVersion, verInfo.inheritsFrom));
             if (isLocalProfile) {
                 try {
                     LoaderLibraries.prepare(verInfo.libraries, new File(Tools.DIR_HOME_LIBRARY), loaderSource);
@@ -367,7 +364,7 @@ public class MinecraftDownloader {
                 }
             }
         }
-        return true;
+        return requiredJava;
     }
 
     private void growDownloadList(int addedElementCount) {
@@ -418,10 +415,11 @@ public class MinecraftDownloader {
 
     private void scheduleLibraryDownloads(DependentLibrary[] dependentLibraries) throws IOException {
         Tools.preProcessLibraries(dependentLibraries);
+        boolean sdl = SdlGame.usesSdl(dependentLibraries);
         growDownloadList(dependentLibraries.length);
         for(DependentLibrary dependentLibrary : dependentLibraries) {
-            // Don't download lwjgl, we have our own bundled in.
-            if(dependentLibrary.name.startsWith("org.lwjgl")) continue;
+            if (dependentLibrary.name.startsWith("org.lwjgl") &&
+                    (!sdl || !SdlGame.isJavaModule(dependentLibrary.name))) continue;
             // Special handling for JNA Android natives
             if(dependentLibrary.name.startsWith("net.java.dev.jna:jna:")) {
                 scheduleNativeLibraryDownload(MAVEN_CENTRAL_REPO1, dependentLibrary);

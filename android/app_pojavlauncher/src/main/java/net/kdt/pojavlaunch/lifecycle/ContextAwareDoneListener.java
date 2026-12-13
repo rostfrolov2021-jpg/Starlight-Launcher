@@ -59,7 +59,9 @@ public class ContextAwareDoneListener implements AsyncMinecraftDownloader.DoneLi
             });
             return;
         }
-        if (throwable instanceof MinecraftDownloader.LoaderFailure) {
+        if (throwable instanceof net.kdt.pojavlaunch.NewJREUtil.JavaFailure) {
+            Tools.showErrorRemote(throwable.getMessage(), throwable);
+        } else if (throwable instanceof MinecraftDownloader.LoaderFailure) {
             Tools.showErrorRemote(mLoaderErrorString, throwable);
         } else Tools.showErrorRemote(mErrorString, throwable);
     }

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import io
 import os
+import lzma
 from pathlib import Path
 import shutil
 import subprocess
@@ -20,7 +21,11 @@ RUNTIMES = {
     17: ("jre17-arm64-20261110-release.tar.xz", "5ad7254184061fc579860e14b10136bf8c8548a2ffb506dac1e552ed82eaf0d4"),
     21: ("jre21-arm64-20261110-release.tar.xz", "f9cd50e9316b03daa1a45f3152dfb7e7a86e582c916745e51b84cd270ade7d53"),
 }
-COMPONENTS = {8: "jre", 17: "jre-new", 21: "jre-21"}
+JRE25 = (
+    "https://github.com/AngelAuraMC/angelauramc-openjdk-build/releases/download/download_jre25/jre25-android-arm64.tar.xz",
+    "d3eb7afe2240c26728a1bb440502c5f18ac3883e932d202dd7f0c9bcbbce4c37",
+)
+COMPONENTS = {8: "jre", 17: "jre-new", 21: "jre-21", 25: "jre-25"}
 
 
 def sha256(path):
@@ -91,6 +96,35 @@ def main():
             shutil.copyfile(args.cache / name, staging / name)
         env = dict(os.environ, RUNTIME_VERSION="starlight-20261110")
         subprocess.run(["bash", str(ANDROID / "scripts/repack-jre-arm64.sh"), str(staging), str(components)], check=True, env=env)
+        # Keep the Android JDK 25 layout (including legal notices) intact.
+        java25 = args.cache / "jre25-android-arm64.tar.xz"
+        download(*JRE25, java25)
+        modern = components / COMPONENTS[25]
+        modern.mkdir(exist_ok=True)
+        # Link resolution seeks backwards. Avoid repeatedly decompressing the whole archive.
+        unpacked = args.cache / "jdk25.tar"
+        with lzma.open(java25) as src, unpacked.open("wb") as dst:
+            shutil.copyfileobj(src, dst)
+        with tarfile.open(unpacked, "r:") as source, \
+                tarfile.open(modern / "universal.tar.xz", "w:xz", preset=4) as common, \
+                tarfile.open(modern / "bin-arm64.tar.xz", "w:xz", preset=4) as native:
+            for entry in source:
+                if entry.isdir():
+                    continue
+                name = entry.name.removeprefix("./")
+                if name.startswith("/") or ".." in Path(name).parts:
+                    raise ValueError("Invalid archive path " + name)
+                stream = source.extractfile(entry)
+                if not entry.isfile():
+                    if not (entry.issym() or entry.islnk()):
+                        raise ValueError("Unexpected runtime entry " + name)
+                    entry.type, entry.size, entry.linkname = tarfile.REGTYPE, stream.seek(0, 2), ""
+                    stream.seek(0)
+                output = native if name != "lib/modules" else common
+                with stream:
+                    output.addfile(entry, stream)
+        unpacked.unlink()
+        (modern / "version").write_text("25-" + JRE25[1][:16])
         apk_path = args.cache / "PojavLauncher-gladiolus.apk"
         download(*POJAV_APK, apk_path)
         legacy = components / "jre"

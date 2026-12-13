@@ -74,10 +74,12 @@ public class JREUtils {
     }
 
     public static void initJavaRuntime(String jreHome) {
-        dlopen(findInLdLibPath("libjli.so"));
+        if (!dlopen(findInLdLibPath("libjli.so")))
+            throw new IllegalStateException("Cannot load libjli.so in " + jreHome);
         if(!dlopen("libjvm.so")){
             Log.w("DynamicLoader","Failed to load with no path, trying with full path");
-            dlopen(jvmLibraryPath+"/libjvm.so");
+            if (!dlopen(jvmLibraryPath+"/libjvm.so"))
+                throw new IllegalStateException("Cannot load libjvm.so in " + jvmLibraryPath);
         }
         dlopen(findInLdLibPath("libverify.so"));
         dlopen(findInLdLibPath("libjava.so"));
@@ -284,7 +286,7 @@ public class JREUtils {
 
         setJavaEnvironment(activity, runtimeHome);
 
-        final String graphicsLib = loadGraphicsLibrary();
+        final String graphicsLib = SdlGame.active ? NATIVE_LIB_DIR + "/libltw.so" : loadGraphicsLibrary();
         List<String> userArgs = getJavaArgs(activity, runtimeHome, userArgsString);
 
         //Remove arguments that can interfere with the good working of the launcher
@@ -305,7 +307,7 @@ public class JREUtils {
         //Add automatically generated args
         userArgs.add("-Xms" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
         userArgs.add("-Xmx" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
-        if(LOCAL_RENDERER != null) userArgs.add("-Dorg.lwjgl.opengl.libname=" + graphicsLib);
+        if(graphicsLib != null) userArgs.add("-Dorg.lwjgl.opengl.libname=" + graphicsLib);
 
         // Force LWJGL to use the Freetype library intended for it, instead of using the one
         // that we ship with Java (since it may be older than what's needed)
@@ -316,7 +318,7 @@ public class JREUtils {
 
         userArgs.addAll(JVMArgs);
         activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,LauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
-        System.out.println(JVMArgs);
+        Log.i("JavaLaunch", "Java " + runtime.versionString + ", SDL=" + SdlGame.active);
 
         initJavaRuntime(runtimeHome);
         JREUtils.setupExitMethod(activity.getApplication());

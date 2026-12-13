@@ -13,7 +13,11 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
     entries = set(apk.namelist())
     if apk.testzip() is not None:
         raise ValueError("APK ZIP checksum failed")
-    for name in ("libpojavexec.so", "libpojavexec_awt.so", "libawt_xawt.so", "liblwjgl.so", "libgl4es_114.so", "libopenal.so"):
+    if "assets/starlight343.jar" not in entries:
+        raise ValueError("Missing 3.4.3 library mapper")
+    for name in ("libpojavexec.so", "libpojavexec_awt.so", "libawt_xawt.so", "liblwjgl.so", "libgl4es_114.so", "libopenal.so",
+                 "libc++_shared.so", "libSDL3.so", "libmojoexec.so", "libltw.so", "libshaderc.so", "libspirv-cross-c-shared.so",
+                 "libstarlight343.so", "libstarlight343_opengl.so", "libstarlight343_stb.so", "libstarlight343_vma.so"):
         path = "lib/arm64-v8a/" + name
         header = apk.read(path)[:20]
         if header[:4] != b"\x7fELF" or int.from_bytes(header[18:20], "little") != 183:
@@ -32,4 +36,4 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
     if any(b"Storage permission is required to save crash stack trace!" in data for data in dex):
         raise ValueError("Stale startup error handler found in APK")
     print("PASS APK contains updated preferences and no legacy storage warning")
-print("PASS APK: Java 8/17/21, arm64 JNI, LWJGL, renderer, audio, AWT, Forge installer and DEX")
+print("PASS APK: Java 8/17/21/25, arm64 JNI, SDL3, LWJGL 3.4.3, renderer, audio, AWT, Forge installer and DEX")

@@ -17,41 +17,46 @@ import java.util.Arrays;
 import java.util.List;
 
 public class NewJREUtil {
-    private static boolean checkInternalRuntime(AssetManager assetManager, InternalRuntime internalRuntime) {
-        // Startup Java 8 extraction and a first Play tap must not replace the same runtime concurrently.
+    public static final class JavaFailure extends IOException {
+        JavaFailure(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    public static int requiredJava(JMinecraftVersionList.Version version) {
+        if (version.javaVersion == null) return 8;
+        int major = version.javaVersion.majorVersion;
+        return Math.max(8, major > 0 ? major : version.javaVersion.version);
+    }
+
+    public static void ensureLegacy(AssetManager assets) throws IOException {
+        ensureInternal(assets, InternalRuntime.JRE_8);
+    }
+
+    static void ensureInternal(AssetManager assets, InternalRuntime jre) throws IOException {
         synchronized (MultiRTUtils.class) {
-            return checkInternalRuntimeLocked(assetManager, internalRuntime);
+            String version;
+            try (java.io.InputStream marker = assets.open(jre.path + "/version")) {
+                version = Tools.read(marker);
+            }
+            if (version.equals(MultiRTUtils.readInternalRuntimeVersion(jre.name))
+                    && MultiRTUtils.isComplete(jre.name, jre.majorVersion)) return;
+
+            String platform = archAsString(Tools.DEVICE_ARCHITECTURE);
+            try (java.io.InputStream common = assets.open(jre.path + "/universal.tar.xz");
+                 java.io.InputStream binary = assets.open(jre.path + "/bin-" + platform + ".tar.xz")) {
+                MultiRTUtils.installRuntimeNamedBinpack(common, binary, jre.name, version, jre.majorVersion);
+            }
         }
     }
 
-    private static boolean checkInternalRuntimeLocked(AssetManager assetManager, InternalRuntime internalRuntime) {
-        String launcher_runtime_version;
-        String installed_runtime_version = MultiRTUtils.readInternalRuntimeVersion(internalRuntime.name);
+    private static void install(Activity activity, InternalRuntime jre, String game) throws JavaFailure {
         try {
-            launcher_runtime_version = Tools.read(assetManager.open(internalRuntime.path+"/version"));
-        }catch (IOException exc) {
-            //we don't have a runtime included!
-            //if we have one installed -> return true -> proceed (no updates but the current one should be functional)
-            //if we don't -> return false -> Cannot find compatible Java runtime
-            return installed_runtime_version != null;
-        }
-        // this implicitly checks for null, so it will unpack the runtime even if we don't have one installed
-        if(!launcher_runtime_version.equals(installed_runtime_version))
-            return unpackInternalRuntime(assetManager, internalRuntime, launcher_runtime_version);
-        else return true;
-    }
-
-    private static boolean unpackInternalRuntime(AssetManager assetManager, InternalRuntime internalRuntime, String version) {
-        try {
-            MultiRTUtils.installRuntimeNamedBinpack(
-                    assetManager.open(internalRuntime.path+"/universal.tar.xz"),
-                    assetManager.open(internalRuntime.path+"/bin-" + archAsString(Tools.DEVICE_ARCHITECTURE) + ".tar.xz"),
-                    internalRuntime.name, version);
-            MultiRTUtils.postPrepare(internalRuntime.name);
-            return true;
-        }catch (IOException e) {
-            Log.e("NewJREAuto", "Internal JRE unpack failed", e);
-            return false;
+            ensureInternal(activity.getAssets(), jre);
+        } catch (IOException | RuntimeException e) {
+            Log.e("NewJREAuto", "Minecraft " + game + ", Java " + jre.majorVersion, e);
+            throw new JavaFailure(activity.getString(R.string.starlight_java_error,
+                    game, jre.majorVersion, e.getMessage()), e);
         }
     }
 
@@ -73,15 +78,8 @@ public class NewJREUtil {
     }
 
 
-    /** @return true if everything is good, false otherwise.  */
-    public static boolean installNewJreIfNeeded(Activity activity, JMinecraftVersionList.Version versionInfo) {
-        //Now we have the reliable information to check if our runtime settings are good enough
-        int gameRequiredVersion = versionInfo.javaVersion == null
-                || "jre-legacy".equalsIgnoreCase(versionInfo.javaVersion.component)
-                ? 8 : versionInfo.javaVersion.majorVersion;
-
+    public static void installNewJreIfNeeded(Activity activity, int gameRequiredVersion, String game) throws JavaFailure {
         LauncherProfiles.load();
-        AssetManager assetManager = activity.getAssets();
         MinecraftProfile minecraftProfile = LauncherProfiles.getCurrentProfile();
         String profileRuntime = Tools.getSelectedRuntime(minecraftProfile);
         Runtime runtime = MultiRTUtils.read(profileRuntime);
@@ -90,11 +88,8 @@ public class NewJREUtil {
             // Check whether the selection is an internal runtime
             InternalRuntime internalRuntime = getInternalRuntime(runtime);
             // If it is, check if updates are available from the APK file
-            if(internalRuntime != null) {
-                // Not calling showRuntimeFail on failure here because we did, technically, find the compatible runtime
-                return checkInternalRuntime(assetManager, internalRuntime);
-            }
-            return true;
+            if (internalRuntime != null) install(activity, internalRuntime, game);
+            return;
         }
 
         // If the runtime version selected by the user is not appropriate for this version (which means the game won't run at all)
@@ -108,8 +103,8 @@ public class NewJREUtil {
 
         // No possible selections
         if(selectedRankedRuntime == null) {
-            showRuntimeFail(activity, gameRequiredVersion);
-            return false;
+            throw new JavaFailure("Minecraft " + game + " — " +
+                    activity.getString(R.string.multirt_nocompatiblert, gameRequiredVersion), null);
         }
 
         Object selected = selectedRankedRuntime.value;
@@ -132,25 +127,17 @@ public class NewJREUtil {
         }
 
         // If it turns out the selected runtime is actually an internal one, attempt automatic installation or update
-        if(internalRuntime != null && !checkInternalRuntime(assetManager, internalRuntime)) {
-            // Not calling showRuntimeFail here because we did, technically, find the compatible runtime
-            return false;
-        }
+        if (internalRuntime != null) install(activity, internalRuntime, game);
 
         minecraftProfile.javaDir = Tools.LAUNCHERPROFILES_RTPREFIX + appropriateRuntime;
         LauncherProfiles.write();
-        return true;
     }
 
-    private static void showRuntimeFail(Activity activity, int majorVersion) {
-        Tools.dialogOnUiThread(activity, activity.getString(R.string.global_error),
-                activity.getString(R.string.multirt_nocompatiblert, majorVersion));
-    }
-
-    private enum InternalRuntime {
+    enum InternalRuntime {
         JRE_8(8, "Internal", "components/jre"),
         JRE_17(17, "Internal-17", "components/jre-new"),
-        JRE_21(21, "Internal-21", "components/jre-21");
+        JRE_21(21, "Internal-21", "components/jre-21"),
+        JRE_25(25, "Internal-25", "components/jre-25");
         public final int majorVersion;
         public final String name;
         public final String path;

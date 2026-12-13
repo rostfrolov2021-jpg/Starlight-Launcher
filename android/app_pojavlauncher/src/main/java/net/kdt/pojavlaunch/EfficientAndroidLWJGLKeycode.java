@@ -202,6 +202,12 @@ public class EfficientAndroidLWJGLKeycode {
         return sLwjglKeycodes[index];
     }
 
+    static int toAndroid(int glfw) {
+        for (int i = 0; i < mTmpCount; i++)
+            if (sLwjglKeycodes[i] == glfw) return sAndroidKeycodes[i];
+        return 0;
+    }
+
     public static int getIndexByKey(int key){
         return Arrays.binarySearch(sAndroidKeycodes, key);
     }

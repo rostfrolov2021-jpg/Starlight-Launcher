@@ -86,6 +86,13 @@ LOCAL_SHARED_LIBRARIES := awt_headless
 LOCAL_SRC_FILES := xawt_fake.c
 include $(BUILD_SHARED_LIBRARY)
 
+LOCAL_PATH := $(HERE_PATH)
+include $(CLEAR_VARS)
+LOCAL_MODULE := mojoexec
+LOCAL_SRC_FILES := sdl_starlight.c
+LOCAL_LDLIBS := -ldl
+include $(BUILD_SHARED_LIBRARY)
+
 # delete fake libs after linked
 $(info $(shell (rm $(HERE_PATH)/../jniLibs/*/libawt_headless.so)))
 

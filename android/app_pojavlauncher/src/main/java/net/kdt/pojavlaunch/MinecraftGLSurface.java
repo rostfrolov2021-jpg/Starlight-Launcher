@@ -118,7 +118,7 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
                 @Override
                 public void surfaceCreated(@NonNull SurfaceHolder holder) {
                     if(isCalled) {
-                        JREUtils.setupBridgeWindow(surfaceView.getHolder().getSurface());
+                        attachSurface(surfaceView.getHolder().getSurface());
                         return;
                     }
                     isCalled = true;
@@ -132,7 +132,7 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
                 }
 
                 @Override
-                public void surfaceDestroyed(@NonNull SurfaceHolder holder) {}
+                public void surfaceDestroyed(@NonNull SurfaceHolder holder) { SdlGame.detach(); }
             });
 
             ((ViewGroup)getParent()).addView(surfaceView);
@@ -148,7 +148,7 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
                 public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
                     Surface tSurface = new Surface(surface);
                     if(isCalled) {
-                        JREUtils.setupBridgeWindow(tSurface);
+                        attachSurface(tSurface);
                         return;
                     }
                     isCalled = true;
@@ -163,6 +163,7 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
 
                 @Override
                 public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
+                    SdlGame.detach();
                     return true;
                 }
 
@@ -374,6 +375,11 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
 
     }
 
+    private void attachSurface(Surface surface) {
+        if (SdlGame.active) SdlGame.attach(surface);
+        else JREUtils.setupBridgeWindow(surface);
+    }
+
     private void realStart(Surface surface){
         // Initial size set. Request immedate refresh, otherwise the initial width and height for the game
         // may be broken/unknown.
@@ -386,7 +392,7 @@ public class MinecraftGLSurface extends View implements GrabListener, DirectGame
         MCOptionUtils.save();
         getMcScale();
 
-        JREUtils.setupBridgeWindow(surface);
+        attachSurface(surface);
 
         new Thread(() -> {
             try {
