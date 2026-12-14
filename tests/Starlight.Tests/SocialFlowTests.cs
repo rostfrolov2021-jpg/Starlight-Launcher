@@ -82,14 +82,15 @@ internal static class SocialFlowTests
         await right.InvokeAsync("EndCall",id,ct);
         Expect(await ended.Task.WaitAsync(wait,ct) == id,"remote hangup received");
         var decline = Signal<string>();
-        using var reject = right.On<string,string>("CallEnded",(call,result) => { decline.TrySetResult(call + result); });
+        // SignalR may still dispatch the previous call's hangup on the second client.
         var next = Guid.NewGuid().ToString("N");
+        using var reject = right.On<string,string>("CallEnded",(call,reason) => { if (call == next) decline.TrySetResult(reason); });
         await right.InvokeAsync("StartCall",alice.Id,next,VoiceService.NewSecret(),ct);
         await left.InvokeAsync("EndCall",next,ct);
-        Expect(await decline.Task.WaitAsync(wait,ct) == next + "Вызов отклонён","decline received");
+        Expect(await decline.Task.WaitAsync(wait,ct) == "Вызов отклонён","decline received");
         var cancelled = Signal<string>();
-        using var cancellation = right.On<string,string>("CallEnded",(_,reason) => { cancelled.TrySetResult(reason); });
         var cancelledId = Guid.NewGuid().ToString("N");
+        using var cancellation = right.On<string,string>("CallEnded",(call,reason) => { if (call == cancelledId) cancelled.TrySetResult(reason); });
         await left.InvokeAsync("StartCall",bob.Id,cancelledId,VoiceService.NewSecret(),ct);
         await left.InvokeAsync("EndCall",cancelledId,ct);
         Expect(await cancelled.Task.WaitAsync(wait,ct) == "Вызов отменён","cancel distinguished from decline");
