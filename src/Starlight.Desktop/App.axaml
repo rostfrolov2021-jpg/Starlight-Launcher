@@ -7,6 +7,15 @@
     <Style Selector="TextBlock.label"><Setter Property="Foreground" Value="#CBC3DA"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,8,0,5"/></Style>
     <Style Selector="Border.card"><Setter Property="Background" Value="#211D2E"/><Setter Property="BorderBrush" Value="#393348"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="14"/><Setter Property="Padding" Value="18"/></Style>
     <Style Selector="Button"><Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="16,11"/><Setter Property="Cursor" Value="Hand"/></Style>
+    <Style Selector="Button.product">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Margin" Value="5"/><Setter Property="Padding" Value="13,10"/><Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="Background" Value="#211D2E"/><Setter Property="BorderBrush" Value="#3A324B"/><Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.product.help"><Setter Property="Background" Value="#2D2441"/></Style>
+    <Style Selector="Button.product:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#372C4B"/><Setter Property="BorderBrush" Value="#BB95F5"/>
+    </Style>
     <Style Selector="Button.nav"><Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Margin" Value="0,1"/><Setter Property="Padding" Value="10,8"/></Style>
     <Style Selector="Button.nav.active"><Setter Property="Background" Value="#403057"/><Setter Property="Foreground" Value="#F9E9FF"/></Style>
     <Style Selector="TextBox"><Setter Property="CornerRadius" Value="9"/><Setter Property="MinHeight" Value="40"/></Style>

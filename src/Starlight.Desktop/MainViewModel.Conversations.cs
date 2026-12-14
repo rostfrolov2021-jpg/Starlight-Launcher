@@ -37,7 +37,6 @@ public sealed partial class MainViewModel
     }
     private void AccountChanged()
     {
-        LoadShop();
         this.RaisePropertyChanged(nameof(SignedIn));
         this.RaisePropertyChanged(nameof(SocialIdentity));
         this.RaisePropertyChanged(nameof(SocialScope));

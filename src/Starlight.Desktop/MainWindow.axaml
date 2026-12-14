@@ -10,7 +10,7 @@
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Spacing="10">
           <Border Background="#211D30" CornerRadius="4" Padding="12">
-            <StackPanel Spacing="5"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text021], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#C4A7E8" VerticalAlignment="Center"/><Image Grid.Column="1" Source="{Binding EquippedPreview}" IsVisible="{Binding Equipped}" Width="31" Height="30" ToolTip.Tip="{Binding EquippedName}"/></Grid><ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" FontSize="11"/></StackPanel>
+            <StackPanel Spacing="5"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text021], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#C4A7E8" VerticalAlignment="Center"/></Grid><ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" FontSize="11"/></StackPanel>
           </Border>
           <Button Content="{Binding [Text084], Source={x:Static local:UiText.Current}}" IsVisible="{Binding UpdateAvailable}" Command="{Binding Navigate}" CommandParameter="8" Classes="primary" FontSize="11"/><TextBlock Text="{Binding AppVersion}" Classes="muted" FontSize="11" Margin="8,6"/>
         </StackPanel>
@@ -95,65 +95,70 @@
             </StackPanel></Border>
           </Grid>
         </StackPanel>
-        <StackPanel IsVisible="{Binding IsShop}" Spacing="18">
+        <StackPanel IsVisible="{Binding IsShop}" Spacing="14">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{Binding [Shop], Source={x:Static local:UiText.Current}}" Classes="title" VerticalAlignment="Center"/>
-            <Border Grid.Column="1" Background="#392336" CornerRadius="13" Padding="14,5">
+            <TextBlock Text="{Binding [Shop], Source={x:Static local:UiText.Current}}" Classes="title"/>
+            <Border Grid.Column="1" Background="#392336" CornerRadius="12" Padding="14,5">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Image Source="/Assets/Studio/ruby.png" Height="29" Width="29"/>
-                <TextBlock Text="{Binding ShopBalance}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Foreground="#FFADB9"/>
-                <TextBlock Text="{Binding [RubyDemo], Source={x:Static local:UiText.Current}}" Foreground="#E2BDCC" VerticalAlignment="Center" FontSize="12"/>
+                <TextBlock Text="{Binding [RubyBalance], Source={x:Static local:UiText.Current}}" Foreground="#E2BDCC" VerticalAlignment="Center"/>
+                <Image Source="/Assets/Studio/ruby.png" Height="28" Width="28"/>
+                <TextBlock Text="{Binding Rubies}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Foreground="#FFADB9"/>
               </StackPanel>
             </Border>
           </Grid>
-          <Border CornerRadius="18" ClipToBounds="True" Height="148">
-            <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#4B2868" Offset="0"/><GradientStop Color="#733856" Offset="0.65"/><GradientStop Color="#A35A4D" Offset="1"/></LinearGradientBrush></Border.Background>
-            <Grid ColumnDefinitions="*,160,168">
-              <StackPanel VerticalAlignment="Center" Spacing="6" Margin="26,0,8,0">
-                <TextBlock Text="{Binding [Badge], Source={x:Static local:UiText.Current}}" FontSize="11" Foreground="#FFD6AC" LetterSpacing="2" FontWeight="Bold"/>
-                <TextBlock Text="{Binding ShopProfile}" FontWeight="Bold" FontSize="23" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding [RubyStart], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" IsVisible="{Binding !Equipped}" FontSize="14"/>
-                <TextBlock Text="{Binding EquippedName}" IsVisible="{Binding Equipped}" FontSize="15"/>
+          <Border CornerRadius="16" ClipToBounds="True" Height="108">
+            <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,75%"><GradientStop Color="#4B2868" Offset="0"/><GradientStop Color="#733856" Offset="0.72"/><GradientStop Color="#A35A4D" Offset="1"/></LinearGradientBrush></Border.Background>
+            <Grid ColumnDefinitions="*,150">
+              <StackPanel VerticalAlignment="Center" Spacing="6" Margin="24,0,0,0">
+                <TextBlock Text="{Binding [RubyRate], Source={x:Static local:UiText.Current}}" FontSize="24" FontWeight="Bold"/>
+                <TextBlock Text="{Binding [RubyInfo], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" Foreground="#FBE5F0" FontSize="14"/>
               </StackPanel>
-              <Image Grid.Column="1" Source="/Assets/Studio/packs/handful.png" Width="118" IsVisible="{Binding !Equipped}"/>
-              <Image Grid.Column="1" Source="{Binding EquippedPreview}" IsVisible="{Binding StaticEffect}" Height="118" Width="120"/>
-              <Image Grid.Column="1" Classes="star" Source="{Binding EquippedPreview}" IsVisible="{Binding StarEffect}" Height="106" Width="108"/>
-              <Image Grid.Column="2" Source="/Assets/Studio/lobby/daily@2x.png" Height="174" Margin="0,0,4,-26" VerticalAlignment="Bottom"/>
+              <Image Grid.Column="1" Source="/Assets/Studio/lobby/daily@2x.png" Height="138" Margin="0,0,10,-36" VerticalAlignment="Bottom"/>
             </Grid>
           </Border>
-          <StackPanel Spacing="5">
-            <TextBlock Text="{Binding [ShopSub], Source={x:Static local:UiText.Current}}" FontWeight="Bold" FontSize="21"/>
-            <TextBlock Text="{Binding [ShopCaption], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="14" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding [RubyGroup], Source={x:Static local:UiText.Current}}" FontWeight="Bold" FontSize="20" Margin="0,4,0,0"/>
+          <ItemsControl ItemsSource="{Binding RubyPacks}" Margin="-5,-5">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Button Classes="product" Classes.help="{Binding Support}" Click="ShowShopCard">
+                <Grid RowDefinitions="Auto,*,Auto" Height="118">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                  <Image Grid.Row="1" Source="{Binding Art}" Height="78" Margin="0,-6,0,-3" IsVisible="{Binding !Support}"/>
+                  <Image Grid.Row="1" Source="{Binding Art}" Height="62" IsVisible="{Binding Support}"/>
+                  <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Detail}" Foreground="#FFB2C2" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <Border Grid.Column="1" Background="#47375E" CornerRadius="7" Padding="9,4">
+                      <TextBlock Text="{Binding Price}" FontSize="14" FontWeight="Bold" Foreground="#F7ECFF"/>
+                    </Border>
+                  </Grid>
+                </Grid>
+              </Button>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Spacing="4" Margin="0,6,0,0">
+            <TextBlock Text="{Binding [ShopSub], Source={x:Static local:UiText.Current}}" FontWeight="Bold" FontSize="20"/>
+            <TextBlock Text="{Binding [ShopCaption], Source={x:Static local:UiText.Current}}" Classes="muted" TextWrapping="Wrap"/>
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding Offers}" Margin="-6,0">
+          <ItemsControl ItemsSource="{Binding Offers}" Margin="-5,-5">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate><DataTemplate>
-              <Border Classes="card" Padding="16,6,16,16" Margin="6,0">
-                <StackPanel Spacing="11">
-                  <Grid Height="135" ClipToBounds="True">
-                    <Ellipse Width="157" Height="36" Fill="#171320" VerticalAlignment="Bottom"/>
-                    <Image Source="{Binding Chest}" Height="124" Width="158" Margin="0,0,0,1" VerticalAlignment="Bottom"/>
-                  </Grid>
-                  <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
-                  <Border Background="#181422" CornerRadius="10" Padding="8,6">
-                    <Grid ColumnDefinitions="44,*"><Image Source="{Binding Preview}" Width="35" Height="38"/>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="5,0,0,0">
-                        <TextBlock Text="{Binding [ShopRead], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="11"/>
-                        <TextBlock Text="{Binding Description}" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                      </StackPanel>
+              <Button Classes="product" Click="ShowShopCard">
+                <StackPanel Spacing="9">
+                  <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                  <Image Source="{Binding Art}" Height="115" Width="150"/>
+                  <Border Background="#181422" CornerRadius="9" Padding="8,5">
+                    <Grid ColumnDefinitions="40,*"><Image Source="{Binding Preview}" Classes.star="{Binding Animated}" Width="32" Height="34"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Detail}" FontSize="13" VerticalAlignment="Center" Margin="6,0,0,0"/>
                     </Grid>
                   </Border>
-                  <Grid ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                     <Image Source="/Assets/Studio/ruby.png" Width="25" Height="25"/>
                     <TextBlock Text="{Binding Price}" FontWeight="Bold" FontSize="16" Foreground="#FFA6B8" VerticalAlignment="Center"/>
                   </StackPanel>
-                  <Button Grid.Column="1" Content="{Binding Action}" Command="{Binding Buy}" Classes="primary" IsEnabled="{Binding Available}" Padding="19,9"/></Grid>
                 </StackPanel>
-              </Border>
+              </Button>
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="{Binding ShopNotice}" Foreground="#FFCF96" FontWeight="SemiBold" TextWrapping="Wrap"/>
-          <TextBlock Text="{Binding [DemoNote], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsMods}" Spacing="22">
           <TextBlock Text="{Binding [Text133], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding InstanceInfo}" Classes="muted"/>

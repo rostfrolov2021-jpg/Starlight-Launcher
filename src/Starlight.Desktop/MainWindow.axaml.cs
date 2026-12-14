@@ -11,6 +11,12 @@ public sealed partial class MainWindow : Window
 {
     private readonly MainViewModel model = new();
     private bool closing;
+    private async void ShowShopCard(object? sender, Avalonia.Interactivity.RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: MainViewModel.ShopCard card })
+            await new ShopContacts(card).ShowDialog(this);
+    }
+
     public MainWindow()
     {
         AvaloniaXamlLoader.Load(this); DataContext = model;
@@ -62,8 +68,31 @@ public sealed partial class MainWindow : Window
                         throw new InvalidOperationException("Language change reset catalog filters");
                     using var bitmap = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height), new Vector(96, 96));
                     bitmap.Render(this); bitmap.Save(Path.Combine(localeDirectory, language + ".png"));
+                    model.Page = 9;
+                    await Task.Delay(300);
+                    var packs = model.RubyPacks.Where(item => !item.Support).ToArray();
+                    if (model.Rubies != 0 || packs.Length != 11 ||
+                        packs.Any(p => int.Parse(p.Detail.Split(' ')[0]) != 10 * int.Parse(p.Price.Split(' ')[0])))
+                        throw new InvalidOperationException("Wrong shop balance or price");
+                    bitmap.Render(this); bitmap.Save(Path.Combine(localeDirectory, "shop-" + language + ".png"));
+                    var products = this.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("product")).ToArray();
+                    if (products.Length != 15) throw new InvalidOperationException("Missing shop cards");
+                    {
+                        var button = products.Single(b => ReferenceEquals(b.DataContext, packs[3]));
+                        button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                        await Task.Delay(320);
+                        var popup = OwnedWindows.OfType<ShopContacts>().Single();
+                        var labels = popup.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
+                        if (!labels.Contains(UiText.Current["ShopAdmin"]) || !labels.Contains("Discord") || !labels.Contains("Telegram")
+                            || !labels.Contains(UiText.Current["ShopMail"]) || labels.Count(t => t == UiText.Current["ShopSoon"]) != 3)
+                            throw new InvalidOperationException("Missing contact method or placeholder");
+                        using var shot = new RenderTargetBitmap(new PixelSize((int)popup.Bounds.Width, (int)popup.Bounds.Height), new Vector(96,96));
+                        shot.Render(popup); shot.Save(Path.Combine(localeDirectory, "contact-" + language + ".png"));
+                        popup.Close();
+                    }
+                    model.Page = 5;
                 }
-                await File.WriteAllTextAsync(Path.Combine(localeDirectory, "result.txt"), "PASS English/Russian bindings and settings navigation");
+                await File.WriteAllTextAsync(Path.Combine(localeDirectory, "result.txt"), "PASS English/Russian navigation, zero balance, packs, prices and contact dialogs");
                 Close(); return;
             }
             await model.InitializeAsync();
