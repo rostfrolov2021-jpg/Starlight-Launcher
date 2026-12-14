@@ -10,12 +10,12 @@ namespace Starlight.Desktop;
 public sealed class ShopContacts : Window
 {
     // Only public project contacts belong here. No account or order details are sent.
-    private static readonly Uri? Discord = null;
-    private static readonly Uri? Telegram = null;
-    private static readonly Uri? Email = null;
+    private static readonly Uri Discord = new("https://discord.gg/pPP4Vcbm8X");
+    private static readonly Uri Email = new("mailto:rostfrolov2021@gmail.com");
+    internal Action<Uri> OpenContact { get; set; } = uri =>
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
 
     private const string DiscordLogo = "M 4,5 L 9,3 L 10,5 Q 12,4.5 14,5 L 15,3 L 20,5 Q 23,10 23,17 L 18,20 L 16,17 Q 12,19 8,17 L 6,20 L 1,17 Q 1,10 4,5 Z M 10,12 A 1.8,2.1 0 1 1 6.4,12 A 1.8,2.1 0 1 1 10,12 Z M 17.6,12 A 1.8,2.1 0 1 1 14,12 A 1.8,2.1 0 1 1 17.6,12 Z";
-    private const string TelegramLogo = "M 1,11 L 22,2 Q 24,1.5 23,5 L 20,21 Q 19.5,23 17,21 L 10,16 L 19,6 L 7,14 L 1,12.5 Q 0,12 1,11 Z";
     private const string Envelope = "M 1,4 L 23,4 L 12,12 Z M 1,6 L 12,14 L 23,6 L 23,20 L 1,20 Z";
 
     public ShopContacts(MainViewModel.ShopCard card)
@@ -43,31 +43,48 @@ public sealed class ShopContacts : Window
                 Padding = new Thickness(13, 3), CornerRadius = new CornerRadius(12), Margin = new Thickness(0,6) });
         }
         var hint = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,2,0,6),
-            Foreground = Brush.Parse("#C8BFD9"), Text = text[Discord == null && Telegram == null && Email == null ? "ShopPending" : "ShopPrompt"] };
+            Foreground = Brush.Parse("#C8BFD9"), Text = text["ShopPrompt"] };
         body.Children.Add(hint);
-        void Channel(string label, string icon, string color, Uri? uri)
+        void Channel(string label, string icon, string color, Uri uri)
         {
             var logo = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(10),
                 Background = Brush.Parse(color), Child = new PathIcon { Data = Geometry.Parse(icon), Foreground = Brushes.White, Width = 21, Height = 21 } };
             var line = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-            var name = new TextBlock { Text = label, Margin = new Thickness(12,0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold };
-            var status = new TextBlock { Text = uri == null ? text["ShopSoon"] : "↗", Foreground = Brush.Parse("#D0C4E1"), VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(name,1); Grid.SetColumn(status,2);
-            line.Children.Add(logo); line.Children.Add(name); line.Children.Add(status);
-            if (uri == null)
-            {
-                body.Children.Add(new Border { Child = line, Padding = new Thickness(12,9), CornerRadius = new CornerRadius(10), Background = Brush.Parse("#252032") });
-                return;
-            }
-            var button = new Button { Content = line, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            var address = uri.Scheme == "mailto" ? uri.OriginalString[7..] : uri.Host + uri.AbsolutePath;
+            var name = new StackPanel { Margin = new Thickness(12,0), Spacing = 2, VerticalAlignment = VerticalAlignment.Center,
+                Children = {
+                    new TextBlock { Text = label, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = address, Foreground = Brush.Parse("#D0C4E1"), FontSize = 12 }
+                } };
+            var arrow = new TextBlock { Text = "↗", FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(name,1); Grid.SetColumn(arrow,2);
+            line.Children.Add(logo); line.Children.Add(name); line.Children.Add(arrow);
+            var button = new Button { Content = line, HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch };
             button.Click += (_,_) => {
-                try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
-                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { hint.Text = text["ShopLinkError"]; }
+                try { OpenContact(uri); }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+                { hint.Text = text["ShopLinkError"]; }
             };
-            body.Children.Add(button);
+            var copy = new Button { Content = new PathIcon { Data = Geometry.Parse("M 7,2 H 21 V 16 H 18 V 4 H 7 Z M 3,7 H 16 V 22 H 3 Z M 5,9 V 20 H 14 V 9 Z"), Width = 17, Height = 17 },
+                VerticalAlignment = VerticalAlignment.Stretch, Margin = new Thickness(6,0,0,0) };
+            ToolTip.SetTip(copy, text["ShopCopy"]);
+            Avalonia.Automation.AutomationProperties.SetName(copy, text["ShopCopy"] + " · " + label);
+            copy.Click += async (_,_) => {
+                try
+                {
+                    if (Clipboard == null) { hint.Text = text["ShopCopyError"]; return; }
+                    await Clipboard.SetTextAsync(uri.Scheme == "mailto" ? address : uri.AbsoluteUri);
+                    hint.Text = text["ShopCopied"];
+                }
+                catch (Exception) { hint.Text = text["ShopCopyError"]; }
+            };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(copy, 1);
+            row.Children.Add(button); row.Children.Add(copy);
+            body.Children.Add(row);
         }
         Channel("Discord", DiscordLogo, "#5865F2", Discord);
-        Channel("Telegram", TelegramLogo, "#178DCD", Telegram);
         Channel(text["ShopMail"], Envelope, "#9557B9", Email);
         var close = new Button { Content = text["ShopBack"], Margin = new Thickness(0,8,0,0),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };

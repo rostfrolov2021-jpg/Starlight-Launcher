@@ -83,9 +83,15 @@ public sealed partial class MainWindow : Window
                         await Task.Delay(320);
                         var popup = OwnedWindows.OfType<ShopContacts>().Single();
                         var labels = popup.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
-                        if (!labels.Contains(UiText.Current["ShopAdmin"]) || !labels.Contains("Discord") || !labels.Contains("Telegram")
-                            || !labels.Contains(UiText.Current["ShopMail"]) || labels.Count(t => t == UiText.Current["ShopSoon"]) != 3)
-                            throw new InvalidOperationException("Missing contact method or placeholder");
+                        if (!labels.Contains(UiText.Current["ShopAdmin"]) || !labels.Contains("Discord")
+                            || !labels.Contains(UiText.Current["ShopMail"]) || labels.Contains("Telegram"))
+                            throw new InvalidOperationException("Unexpected contact methods");
+                        var destinations = new List<string>();
+                        popup.OpenContact = uri => destinations.Add(uri.OriginalString);
+                        foreach (var link in popup.GetVisualDescendants().OfType<Button>().Where(b => b.Content is Grid))
+                            link.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                        if (!destinations.SequenceEqual(new[] { "https://discord.gg/pPP4Vcbm8X", "mailto:rostfrolov2021@gmail.com" }))
+                            throw new InvalidOperationException("Incorrect shop links");
                         using var shot = new RenderTargetBitmap(new PixelSize((int)popup.Bounds.Width, (int)popup.Bounds.Height), new Vector(96,96));
                         shot.Render(popup); shot.Save(Path.Combine(localeDirectory, "contact-" + language + ".png"));
                         popup.Close();
