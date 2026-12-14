@@ -8,7 +8,11 @@ namespace Starlight.Desktop;
 
 public sealed partial class MainViewModel
 {
-    private sealed record CallState(string Id, string Key, string Name, bool Caller, bool Active = false);
+    private sealed record CallState(string Id, string Key, string Name, bool Caller, bool Active = false)
+    {
+        public DateTimeOffset Started { get; } = DateTimeOffset.UtcNow;
+        public DateTimeOffset? Answered { get; init; }
+    }
     private CallState? call;
     private readonly Dictionary<string,string> conversations = [];
     public bool Incoming => call is { Caller: false, Active: false };
@@ -25,7 +29,7 @@ public sealed partial class MainViewModel
     }
     private void ClearConversations()
     {
-        conversations.Clear(); Friends.Clear(); Groups.Clear();
+        CallHistory.Clear(); conversations.Clear(); Friends.Clear(); Groups.Clear();
         SelectedFriend = null; SelectedGroup = null; SendToGroup = false;
         FriendName = ""; MessageText = ""; this.RaisePropertyChanged(nameof(MessageText));
         FriendActionStatus = "";
@@ -39,11 +43,9 @@ public sealed partial class MainViewModel
     }
     private void InitializeConversations()
     {
-        LogoutSocial = SocialCommand(async _ => {
-            await FinishCallAsync("Вызов завершён", false);
-            await social.DisconnectAsync();
-            ClearConversations(); AccountChanged(); SocialStatus = "Вы вышли из аккаунта";
-        });
+        LogoutSocial = SocialCommand(LogoutAsync);
+        RetryLogin = SocialCommand(RestoreLoginAsync);
+        ForgetLogin = SocialCommand(LogoutAsync);
         social.Message += message => {
             var session = social.Session;
             Dispatcher.UIThread.Post(() => {
@@ -60,11 +62,12 @@ public sealed partial class MainViewModel
         };
         social.IncomingCall += (name,id,key) => Dispatcher.UIThread.Post(() => {
             if (!SignedIn || disposed) return;
+            if (call != null) RecordCall(call,"Вызов завершён");
             SetCall(new(id,key,name,false), "Входящий звонок · " + name);
         });
         social.CallAccepted += id => Dispatcher.UIThread.Post(() => {
             if (!SignedIn || disposed || call == null || call.Id != id || call.Active) return;
-            SetCall(call with { Active = true }, "Разговор · " + call.Name);
+            SetCall(call with { Active = true, Answered = DateTimeOffset.UtcNow }, "Разговор · " + call.Name);
             voice.Start(social.RequireHub(), id, call!.Key, call.Caller);
         });
         social.CallEnded += (id,reason) => Dispatcher.UIThread.Post(() => { if (call?.Id == id) _ = FinishCallAsync(reason, false); });
@@ -88,13 +91,27 @@ public sealed partial class MainViewModel
         try { await social.RequireHub().InvokeAsync("StartCall", friend.Id, outgoing.Id, outgoing.Key, ct); }
         catch (Exception error)
         {
-            if (call == outgoing) SetCall(null, SocialClient.FriendlyError(error));
+            if (call == outgoing)
+            {
+                var reason = SocialClient.FriendlyError(error);
+                RecordCall(outgoing,reason);
+                SetCall(null,reason);
+            }
             throw;
         }
     }
     private async Task FinishCallAsync(string reason, bool notify)
     {
         var previous = call;
+        if (previous != null)
+        {
+            if (reason == "Вызов завершён" && !previous.Active)
+                reason = previous.Caller ? "Вызов отменён" : "Вызов отклонён";
+            if (!previous.Active && !previous.Caller && reason is "Нет ответа" or "Вызов отменён" or "Связь потеряна" or "Связь прервана")
+                reason = "Пропущенный вызов";
+            RecordCall(previous,reason);
+            if (!IsSocial) Status = reason + " · " + previous.Name;
+        }
         SetCall(null, reason);
         await voice.DisposeAsync();
         if (notify && previous != null && social.Connected)

@@ -20,7 +20,7 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
     public Friend[] Friends()
     {
         var user = store.Get(Id);
-        return user.Friends.Select(id => { var u = store.Get(id); var p = store.Online.GetValueOrDefault(id); return new Friend(id, u.Name, p?.Status ?? "Не в сети", p?.Room); })
+        return user.Friends.Select(id => { var u = store.Get(id); var p = store.Online.GetValueOrDefault(id); return new Friend(id, u.Name, p?.Status ?? "Не в сети", p?.Room, Minecraft: p?.Minecraft); })
             .Concat(user.Requests.Where(id => !user.Friends.Contains(id)).Select(id => new Friend(id, store.Get(id).Name, "Входящая заявка · нажмите «Принять»", null, true)))
             .Concat(store.Outgoing(Id).Where(u => !user.Requests.Contains(u.Id)).Select(u => new Friend(u.Id, u.Name, "Заявка отправлена · ожидает ответа", null, false, true))).ToArray();
     }
@@ -30,6 +30,7 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
     public async Task RemoveFriend(string other) { await store.RemoveAsync(Id, other); await calls.End(Id, null, removed: other); await Clients.Groups(Id, other).SendAsync("FriendsChanged"); }
     public async Task SetPresence(Presence presence)
     {
+        if (presence.Minecraft != null && !System.Text.RegularExpressions.Regex.IsMatch(presence.Minecraft, @"^[0-9]+(\.[0-9]+){1,3}$") ) throw new HubException("Некорректная версия игры.");
         if (presence.Status.Length > 100) throw new HubException("Слишком длинный статус.");
         if (presence.Room != null && !rooms.IsOwner(presence.Room, Id)) throw new HubException("Комната не принадлежит вам.");
         store.Online[Id] = presence; await NotifyAsync();

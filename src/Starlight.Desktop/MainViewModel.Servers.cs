@@ -60,7 +60,7 @@ public sealed partial class MainViewModel
     private void InitializeServerPanel()
     {
         var archive = new ServerArchive(paths);
-        DeleteServer = Command(async ct => {
+        DeleteServer = Command("Удаление сервера", Work.Server, async ct => {
             var selected = SelectedServer ?? throw new InvalidOperationException(UiText.T("Выберите сервер для удаления."));
             if (SelectedServerRunning) throw new InvalidOperationException(UiText.T("Сначала остановите выбранный сервер."));
             if (ConfirmServerDelete == null || !await ConfirmServerDelete(selected)) return;
@@ -69,21 +69,21 @@ public sealed partial class MainViewModel
             this.RaisePropertyChanged(nameof(CanRestoreServer));
             ServerOptionsStatus = Status = UiText.T("Сервер удалён из списка. Мир и настройки сохранены в архиве. Удаление можно отменить.");
         });
-        RestoreDeletedServer = Command(async ct => {
+        RestoreDeletedServer = Command("Восстановление сервера", Work.Server, async ct => {
             var location = lastDeletedServer ?? throw new InvalidOperationException(UiText.T("Нет удалённого сервера для восстановления."));
             var restored = await archive.RestoreAsync(location, ct);
             Servers.Add(restored); SelectedServer = restored; lastDeletedServer = null;
             this.RaisePropertyChanged(nameof(CanRestoreServer)); ServerOptionsStatus = Status = UiText.T("Сервер восстановлен вместе с миром и настройками.");
         });
-        OpenDeletedServers = Command(_ => { Directory.CreateDirectory(archive.Root); Shell.Open(archive.Root); return Task.CompletedTask; });
+        OpenDeletedServers = Command("Открытие", Work.None, _ => { Directory.CreateDirectory(archive.Root); Shell.Open(archive.Root); return Task.CompletedTask; });
         SendServerCommand = new(async () => { if (await ConsoleAsync(() => ServerCommandText)) ServerCommandText = ""; });
         GrantOperator = new(async () => { await ConsoleAsync(() => "op " + ServerProperties.Player(OperatorName.Trim())); });
         RevokeOperator = new(async () => { await ConsoleAsync(() => "deop " + ServerProperties.Player(OperatorName.Trim())); });
         ListServerPlayers = new(async () => { await ConsoleAsync(() => "list"); });
         SaveServerWorld = new(async () => { await ConsoleAsync(() => "save-all"); });
-        ReloadServerOptions = Command(_ => { ReadServerPanel(); return Task.CompletedTask; });
+        ReloadServerOptions = Command("Чтение настроек", Work.Server, _ => { ReadServerPanel(); return Task.CompletedTask; });
         CopyServerAddress = new(async () => { if (CopyText != null) await CopyText((ServerNetworkAccess ? LanAddresses().FirstOrDefault() ?? "127.0.0.1" : "127.0.0.1") + ":" + ManagedServerPort.ToString("0")); });
-        SaveServerOptions = Command(async ct => {
+        SaveServerOptions = Command("Настройки сервера", Work.Server, async ct => {
             var selected = SelectedServer ?? throw new InvalidOperationException(UiText.T("Выберите сервер."));
             if (SelectedServerRunning) throw new InvalidOperationException(UiText.T("Сначала остановите этот сервер. Затем сохраните настройки и запустите его снова."));
             await ServerProperties.WriteAsync(Path.Combine(paths.Server(selected.Id), "server.properties"), new(ServerOnlineMode, ServerNetworkAccess, ServerWhiteList, (int)ServerMaxPlayers, ServerMotd), (int)ManagedServerPort, ct, selected.Kind == ServerKind.Nukkit);
@@ -150,7 +150,11 @@ public sealed partial class MainViewModel
         serverProcess?.Dispose(); runningServer = SelectedServer ?? throw new InvalidOperationException(UiText.T("Выберите сервер."));
         var id = runningServer.Id; ServerState = UiText.T("Запускается… дождитесь «Готов к подключению»");
         serverProcess = await servers.StartAsync(runningServer, Report(), line => { QueueServerLine(id, line); AppendLog(line); }, ct);
-        serverProcess.Exited += (_, _) => Dispatcher.UIThread.Post(() => { if (SelectedServer?.Id == id) ServerState = UiText.T("Сервер остановлен"); this.RaisePropertyChanged(nameof(SelectedServerRunning)); });
+        var launchedProcess = serverProcess;
+        serverProcess.Exited += (_, _) => Dispatcher.UIThread.Post(() => {
+            if (disposed || serverProcess != launchedProcess) return;
+            if (social.Connected && social.IsHosting) StopSharing.Execute(null);
+            if (SelectedServer?.Id == id) ServerState = UiText.T("Сервер остановлен"); this.RaisePropertyChanged(nameof(SelectedServerRunning)); });
         this.RaisePropertyChanged(nameof(SelectedServerRunning));
     }
 }

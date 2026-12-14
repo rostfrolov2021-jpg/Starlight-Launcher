@@ -5,6 +5,13 @@ namespace Starlight.Desktop;
 
 public sealed partial class MainViewModel
 {
+    public string InviteHint => InvitationHint(SelectedServer?.Kind ?? NewServerKind);
+    public string CreateInviteHint => InvitationHint(NewServerKind);
+    private static string InvitationHint(ServerKind kind) => kind switch {
+        ServerKind.Vanilla or ServerKind.Paper or ServerKind.Spigot => "Приглашение без сборки. Плагины остаются на сервере.",
+        ServerKind.Nukkit => "Bedrock · подключение по UDP, без Java-приглашения.",
+        _ => "При приглашении Starlight подберёт клиентскую сборку по версии и загрузчику. Перед передачей вы увидите список файлов."
+    };
     private PublishedFriendPack? publishedPack;
     public Func<string, string, Task<bool>>? ConfirmMultiplayer { get; set; }
     public AsyncCommand StopSharing { get; private set; } = null!;
@@ -18,16 +25,31 @@ public sealed partial class MainViewModel
     {
         social.RequireHub();
         if (serverProcess is not { HasExited: false } || runningServer == null) throw new InvalidOperationException(UiText.T("Сначала запустите сервер."));
-        if (runningServer.Kind == ServerKind.Nukkit) throw new InvalidOperationException(UiText.T("Приглашения поддерживают Minecraft Java. Для Nukkit нужен Bedrock-клиент и прямой UDP-доступ."));
-        var instance = RequireInstance();
-        if (instance.MinecraftVersion != runningServer.Version) throw new InvalidOperationException(UiText.T("Выберите клиентскую сборку с версией Minecraft ") + runningServer.Version);
-        var required = runningServer.Kind switch { ServerKind.Fabric => ModLoader.Fabric, ServerKind.Forge or ServerKind.Arclight => ModLoader.Forge, ServerKind.Youer => ModLoader.NeoForge, _ => (ModLoader?)null };
-        if (required != null && instance.Loader != required) throw new InvalidOperationException(UiText.T("Для этого сервера выберите клиентскую сборку ") + required);
+        var server = runningServer;
+        if (SelectedServer?.Id != server.Id) throw new InvalidOperationException("Выберите запущенный сервер.");
+        var launch = server.Kind == ServerKind.Arclight
+            ? await JsonStore.ReadAsync<ServerLaunch>(Path.Combine(paths.Server(server.Id),"launch.json"),ct) : null;
+        var required = InvitationPolicy.RequiredLoader(server.Kind,launch?.Build);
+        if (required == null)
+        {
+            await StopSharingAsync(ct);
+            if (serverProcess is not { HasExited:false }) throw new InvalidOperationException("Сервер остановлен.");
+            await social.HostAsync(server.Port,server.Name,ct,minecraft:server.Version);
+            SocialStatus = $"Игра открыта друзьям · {server.Name} · без сборки";
+            return;
+        }
+        var instance = InvitationPolicy.SelectPack(Instances,SelectedInstance,server.Version,required.Value);
         var packs = new FriendPacks(paths); var files = packs.Files(instance);
         if (ConfirmMultiplayer == null || !await ConfirmMultiplayer(UiText.T("Открыть игру друзьям?"), UiText.T("Сборка: ") + instance.Name + " · Minecraft " + instance.MinecraftVersion + " · " + instance.Loader + UiText.T("\n\nДрузья смогут скачать перечисленные файлы и подключиться к запущенному серверу. Проверьте, что конфигурации не содержат личных ключей и что вы можете распространять эти файлы. Миры и плагины сервера не передаются.\n\n") + (files.Length == 0 ? UiText.T("Дополнительных файлов нет.") : string.Join("\n", files)))) return;
         Status = UiText.T("Подготовка сборки для друзей…");
         var snapshot = await packs.PublishAsync(instance, files, ct);
-        try { await StopSharingAsync(ct); await social.HostAsync(runningServer.Port, runningServer.Name, ct, snapshot); publishedPack = snapshot; }
+        try
+        {
+            await StopSharingAsync(ct);
+            if (serverProcess is not { HasExited:false }) throw new InvalidOperationException("Сервер остановлен.");
+            await social.HostAsync(server.Port, server.Name, ct, snapshot, server.Version);
+            publishedPack = snapshot;
+        }
         catch { await snapshot.DisposeAsync(); throw; }
         SocialStatus = UiText.T("Игра открыта друзьям · ") + instance.Name;
     }
@@ -50,6 +72,18 @@ public sealed partial class MainViewModel
             var downloadPort = await social.JoinAsync(room, transfer.Token, true);
             var installed = await new FriendPacks(paths).ReceiveAsync(pack, downloadPort, settings.MemoryMb, Report(), transfer.Token);
             Instances.Add(installed); SelectedInstance = installed;
+        }
+        else if (friend.Minecraft is { Length: > 0 } version)
+        {
+            var vanilla = Instances.FirstOrDefault(i => i.Loader == ModLoader.Vanilla && i.MinecraftVersion == version);
+            if (vanilla == null)
+            {
+                if (!System.Text.RegularExpressions.Regex.IsMatch(version, @"^[0-9]+(\.[0-9]+){1,3}$"))
+                    throw new InvalidDataException("Друг указал неизвестную версию Minecraft.");
+                vanilla = await instances.CreateAsync("Minecraft " + version, version, ModLoader.Vanilla, settings.MemoryMb, "✦", ct);
+                Instances.Add(vanilla);
+            }
+            SelectedInstance = vanilla;
         }
         var port = await social.JoinAsync(room, ct); await LaunchAsync(ct, port);
     }

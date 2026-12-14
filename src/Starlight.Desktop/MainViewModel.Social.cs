@@ -30,7 +30,7 @@ public sealed partial class MainViewModel
     private void InitializeSocialPanel()
     {
         FriendSearchResults.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(HasFriendSearchResults));
-        ConnectOfficialSocial = Command(async ct => { await DiscoverOfficialSocialAsync(true, ct); });
+        ConnectOfficialSocial = Command("Сервис друзей", Work.Service | Work.Settings, async ct => { await DiscoverOfficialSocialAsync(true, ct); });
         friendSearchTimer.Tick += (_, _) => { friendSearchTimer.Stop(); _ = SearchFriendsSafelyAsync(); };
         CopySocialId = SocialCommand(async _ => { var id = social.Session?.Id ?? throw new InvalidOperationException(UiText.T("Сначала войдите в аккаунт Starlight.")); if (CopyText != null) await CopyText(id); FriendActionStatus = UiText.T("Ваш ID скопирован."); });
         friendsTimer.Tick += (_, _) => { if (!disposed && social.Connected && friendsGate.CurrentCount > 0) _ = RefreshFriendsSafelyAsync(); };
@@ -86,7 +86,8 @@ public sealed partial class MainViewModel
         catch (Exception error) { FriendSearchStatus = SocialClient.FriendlyError(error); }
     }
     private AsyncCommand SocialCommand(Func<CancellationToken, Task> action) => new(async () => {
-        if (disposed || !await socialActionGate.WaitAsync(0)) return;
+        if (disposed) return;
+        if (!await socialActionGate.WaitAsync(0)) { Status = "Выполняется другое действие с аккаунтом Starlight."; return; }
         try { await action(lifetime.Token); }
         catch (OperationCanceledException) { }
         catch (Exception error) { FriendActionStatus = SocialClient.FriendlyError(error); Status = FriendActionStatus; }

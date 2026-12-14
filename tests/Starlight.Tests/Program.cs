@@ -14,7 +14,13 @@ if (args.FirstOrDefault() == "--social-resume")
     using var network = new HttpClient(); using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
     var names = (await File.ReadAllLinesAsync(args[2], timeout.Token));
     await using var alice = new SocialClient(network); await using var bob = new SocialClient(network);
-    await alice.ConnectAsync(args[1], names[0], "integration_password_123", false, timeout.Token);
+    var saved = System.Text.Json.JsonSerializer.Deserialize<DeviceTicket>(names[2])!;
+    await alice.ResumeAsync(args[1],saved,timeout.Token);
+    if (alice.Session!.Name != names[0]) throw new Exception("Unexpected restored account");
+    await alice.ForgetAsync(saved,timeout.Token);
+    await using var revoked = new SocialClient(network);
+    try { await revoked.ResumeAsync(args[1],saved,timeout.Token); throw new Exception("Revoked login accepted"); }
+    catch (UnauthorizedAccessException) { Console.WriteLine("PASS device login survives restart and can be revoked"); }
     await bob.ConnectAsync(args[1], names[1], "integration_password_123", false, timeout.Token);
     if (!(await alice.FriendsAsync(timeout.Token)).Any(f => f.Id == bob.Session!.Id && !f.Pending && !f.Outgoing)) throw new Exception("Friendship lost after service restart");
     var received = new TaskCompletionSource<ChatMessage>(TaskCreationOptions.RunContinuationsAsynchronously); bob.Message += m => received.TrySetResult(m);
@@ -43,6 +49,15 @@ if (args.FirstOrDefault() == "--update-feed")
 
 var root = Path.GetFullPath(Path.Combine("artifacts", "tests", Guid.NewGuid().ToString("N")));
 var paths = new PathService(root); var passed = 0;
+Check(new[] {ServerKind.Spigot, ServerKind.Paper, ServerKind.Vanilla}.All(k => InvitationPolicy.RequiredLoader(k) == null), "plugin and vanilla cores skip packs");
+Check(InvitationPolicy.RequiredLoader(ServerKind.Fabric) == ModLoader.Fabric && InvitationPolicy.RequiredLoader(ServerKind.Forge) == ModLoader.Forge && InvitationPolicy.RequiredLoader(ServerKind.Youer) == ModLoader.NeoForge, "modded server loaders");
+foreach (var loader in new[] {ModLoader.Fabric,ModLoader.Forge,ModLoader.NeoForge})
+    Check(InvitationPolicy.RequiredLoader(ServerKind.Arclight,$"arclight-{loader}-1.21.1.jar") == loader, $"Arclight {loader}");
+var packA = new Instance(Guid.NewGuid(),"A","1.21.1",ModLoader.Fabric);
+var packB = packA with { Id=Guid.NewGuid(), Loader=ModLoader.Forge };
+Check(InvitationPolicy.SelectPack([packA,packB],packB,"1.21.1",ModLoader.Fabric) == packA,"automatic matching pack");
+try { InvitationPolicy.SelectPack([packA,packA with { Id=Guid.NewGuid() }],null,"1.21.1",ModLoader.Fabric); throw new Exception("Bad ambiguous pack"); }
+catch (InvalidOperationException) { Check(true,"no accidental sharing of ambiguous packs"); }
 void Check(bool condition, string name) { if (!condition) throw new Exception("FAIL: " + name); Console.WriteLine("PASS " + name); passed++; }
 async Task Throws<T>(Func<Task> action, string name) where T : Exception { try { await action(); } catch (T) { Check(true, name); return; } throw new Exception("FAIL: " + name); }
 Check(new[] { paths.Config, paths.Cache, paths.Instances, paths.Runtimes, paths.Servers, paths.Logs }.All(Directory.Exists), "isolated directories");
@@ -175,8 +190,9 @@ else if (args.Length > 0)
         var useNat = route != "relay";
         alice.EnablePeerDiscovery = bob.EnablePeerDiscovery = route == "signaling";
         alice.NatPort = route == "mediator" ? int.TryParse(Environment.GetEnvironmentVariable("STARLIGHT_TEST_NAT_PORT"), out var testNatPort) ? testNatPort : 5089 : 59999; bob.NatPort = alice.NatPort;
-        var room = await alice.HostAsync(echoPort, "Echo", ct);
+        var room = await alice.HostAsync(echoPort, "Echo", ct, minecraft: "1.21.1");
         await alice.SetGameActivityAsync(true, ct);
+        Check((await bob.FriendsAsync(ct)).Single().Minecraft == "1.21.1" && await bob.GetRoomPackAsync(room,ct) == null, "plugin invitation carries version without transferring a pack");
         Check((await bob.FriendsAsync(ct)).Single().Room == room, "host launch keeps invitation visible");
         await Throws<Microsoft.AspNetCore.SignalR.HubException>(() => stranger.RequireHub().InvokeAsync("OpenTunnel", room, Guid.NewGuid().ToString("N"), VoiceService.NewSecret(), ct), "non-friend cannot open tunnel");
         var port = await bob.JoinAsync(room, ct); using var tcp = new TcpClient(); await tcp.ConnectAsync(IPAddress.Loopback, port, ct);
@@ -203,9 +219,9 @@ else if (args.Length > 0)
         Check(downloaded.LoaderVersion == sharedInstance.LoaderVersion && downloaded.Id != sharedInstance.Id && (await File.ReadAllBytesAsync(Path.Combine(paths.Game(downloaded.Id), "mods", "shared.jar"), ct)).SequenceEqual(sharedBytes), "friend pack travels through authenticated relay into isolated instance");
         await alice.StopHostingAsync(ct);
     }
-    await timeout.CancelAsync(); echo.Stop(); await echoTask;
     if (Environment.GetEnvironmentVariable("STARLIGHT_TEST_SOCIAL_STATE") is { Length: > 0 } statePath)
-        await File.WriteAllLinesAsync(statePath, [alice.Session!.Name, bob.Session!.Name]);
+        await File.WriteAllLinesAsync(statePath, [alice.Session!.Name, bob.Session!.Name, System.Text.Json.JsonSerializer.Serialize(await alice.RememberAsync(ct))]);
+    await timeout.CancelAsync(); echo.Stop(); await echoTask;
 }
 Console.WriteLine($"{passed} checks passed.");
 

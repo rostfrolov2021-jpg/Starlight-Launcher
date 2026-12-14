@@ -79,7 +79,12 @@ public sealed class VoiceCalls(IHubContext<SocialHub> hub, SocialStore store) : 
             active.Remove(call.Caller);
             active.Remove(call.Friend);
         }
-        return hub.Clients.Clients(call.Connections).SendAsync("CallEnded", call.Id, expired ? "Нет ответа" : "Вызов завершён");
+        var reason = removed != null ? "Вызов завершён" : call.Accepted
+            ? (id == null ? "Связь прервана" : "Разговор завершён")
+            : expired ? "Нет ответа"
+            : id == null ? "Связь прервана"
+            : user == call.Caller ? "Вызов отменён" : "Вызов отклонён";
+        return hub.Clients.Clients(call.Connections).SendAsync("CallEnded", call.Id, reason);
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

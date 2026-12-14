@@ -67,6 +67,16 @@ app.MapPost("/auth/logout", (HttpRequest request, SocialStore store) => {
     store.Revoke(WebToken(request));
     return Results.NoContent();
 }).RequireCors("website");
+app.MapPost("/auth/device", async (HttpRequest request, SocialStore store) =>
+    store.Authenticate(WebToken(request)) is { } user
+        ? Results.Ok(await store.RememberAsync(user.Id)) : Results.Unauthorized());
+app.MapPost("/auth/resume", (HttpRequest request, SocialStore store, RememberedLogin login) =>
+    store.Resume(login.Id, WebToken(request)) is { } session ? Results.Ok(session) : Results.Unauthorized()
+).RequireRateLimiting("auth");
+app.MapPost("/auth/forget", async (HttpRequest request, SocialStore store, RememberedLogin login) => {
+    await store.ForgetAsync(login.Id, WebToken(request));
+    return Results.NoContent();
+});
 app.MapHub<SocialHub>("/hub");
 app.Map("/relay/{room}/{stream}/{role}", RelayRooms.HandleAsync);
 await app.Services.GetRequiredService<SocialStore>().InitializeAsync();
@@ -74,7 +84,8 @@ app.Run();
 
 namespace Starlight.Server
 {
-    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests);
+    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null);
+    public sealed record DeviceHash(string Hash, DateTimeOffset Expires);
     public sealed class SocialStore
     {
         private readonly AccountStorage storage;
@@ -92,6 +103,40 @@ namespace Starlight.Server
             return Volatile.Read(ref users).GetValueOrDefault(value.Id);
         }
         public User Get(string id) => Volatile.Read(ref users).GetValueOrDefault(id) ?? throw new HubException("Пользователь не найден.");
+        private static string Digest(string key) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)));
+        public async Task<DeviceTicket> RememberAsync(string id)
+        {
+            await gate.WaitAsync();
+            try
+            {
+                var user = Get(id);
+                var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                var expiry = DateTimeOffset.UtcNow.AddDays(90);
+                var devices = (user.Devices ?? []).Where(d => d.Expires > DateTimeOffset.UtcNow)
+                    .TakeLast(7).Append(new DeviceHash(Digest(secret), expiry)).ToArray();
+                await SaveAsync(new(users) { [id] = user with { Devices = devices } });
+                return new(id, secret, expiry);
+            }
+            finally { gate.Release(); }
+        }
+        public SocialSession? Resume(string id, string key)
+        {
+            if (key.Length != 64 || id is not { Length: 32 } || !Volatile.Read(ref users).TryGetValue(id, out var user)) return null;
+            var digest = Digest(key);
+            return user.Devices?.Any(d => d.Expires > DateTimeOffset.UtcNow && d.Hash == digest) == true ? Session(user) : null;
+        }
+        public async Task ForgetAsync(string id, string key)
+        {
+            if (id is not { Length: 32 } || key.Length != 64) return;
+            var digest = Digest(key);
+            await gate.WaitAsync();
+            try
+            {
+                if (!users.TryGetValue(id, out var user) || user.Devices == null || !user.Devices.Any(d => d.Hash == digest)) return;
+                await SaveAsync(new(users) { [id] = user with { Devices = user.Devices.Where(d => d.Hash != digest).ToArray() } });
+            }
+            finally { gate.Release(); }
+        }
         private SocialSession Session(User user)
         {
             var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)); tokens[token] = (user.Id, DateTimeOffset.UtcNow.AddHours(12));

@@ -9,6 +9,7 @@
   <ItemGroup><AvaloniaResource Include="Assets/starlight.png" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Localization/Strings.json" LogicalName="Starlight.Localization.Strings.json" /></ItemGroup>
   <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <PackageReference Include="Avalonia" Version="11.3.8" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.8" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.8" />

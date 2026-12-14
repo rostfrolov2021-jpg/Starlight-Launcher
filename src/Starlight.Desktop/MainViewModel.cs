@@ -24,7 +24,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private readonly VoiceService voice = new();
     private readonly IModProvider[] providers;
     private readonly CancellationTokenSource lifetime = new();
-    private CancellationTokenSource? operation;
+
     private FileSystemWatcher? watcher;
     private readonly DispatcherTimer modDebounce = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private Process? gameProcess, serverProcess;
@@ -33,7 +33,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private bool disposed;
     private LauncherSettings settings = new();
     private bool vaultUnlocked;
-    private readonly SemaphoreSlim actionGate = new(1);
+
     private readonly Queue<string> logLines = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> pendingLogs = new();
     private readonly DispatcherTimer logTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
@@ -61,7 +61,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private string logs = UiText.T("Здесь появятся сообщения Minecraft и локального сервера.");
     public string Logs { get => logs; set => this.RaiseAndSetIfChanged(ref logs, value); }
     private Instance? selectedInstance;
-    public Instance? SelectedInstance { get => selectedInstance; set { this.RaiseAndSetIfChanged(ref selectedInstance, value); this.RaisePropertyChanged(nameof(InstanceInfo)); WatchMods(); } }
+    public Instance? SelectedInstance { get => selectedInstance; set { if (selectedInstance?.Id != value?.Id) { SearchResults.Clear(); SelectedResult = null; } this.RaiseAndSetIfChanged(ref selectedInstance, value); this.RaisePropertyChanged(nameof(InstanceInfo)); WatchMods(); } }
     public string InstanceInfo => SelectedInstance is { } i ? UiText.F($"Minecraft {i.MinecraftVersion}  /  {i.Loader}  /  {i.MemoryMb} МБ") : UiText.T("Создайте первую сборку и отправляйтесь в свой мир");
     private Account? selectedAccount;
     public Account? SelectedAccount { get => selectedAccount; set => this.RaiseAndSetIfChanged(ref selectedAccount, value); }
@@ -70,7 +70,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private ModProject? selectedResult;
     public ModProject? SelectedResult { get => selectedResult; set => this.RaiseAndSetIfChanged(ref selectedResult, value); }
     private LocalServer? selectedServer;
-    public LocalServer? SelectedServer { get => selectedServer; set { this.RaiseAndSetIfChanged(ref selectedServer, value); ReadServerPanel(); } }
+    public LocalServer? SelectedServer { get => selectedServer; set { this.RaiseAndSetIfChanged(ref selectedServer, value); this.RaisePropertyChanged(nameof(InviteHint)); ReadServerPanel(); } }
     private Friend? selectedFriend;
     public Friend? SelectedFriend { get => selectedFriend; set { this.RaiseAndSetIfChanged(ref selectedFriend, value); ShowConversation(); } }
     private string chat = UiText.T("Сообщения видны только участникам беседы и не сохраняются сервером.");
@@ -94,7 +94,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private string source = "Все";
     public string Source { get => UiText.T(source); set { if (!changingLanguage && !string.IsNullOrEmpty(value)) source = UiText.Russian(value); } }
     public string ServerName { get; set; } = UiText.T("Мой сервер");
-    private ServerKind newServerKind; public ServerKind NewServerKind { get => newServerKind; set { this.RaiseAndSetIfChanged(ref newServerKind, value); ServerPort = value == ServerKind.Nukkit ? 19132 : 25565; this.RaisePropertyChanged(nameof(ServerPort)); this.RaisePropertyChanged(nameof(CoreHint)); } }
+    private ServerKind newServerKind; public ServerKind NewServerKind { get => newServerKind; set { this.RaiseAndSetIfChanged(ref newServerKind, value); ServerPort = value == ServerKind.Nukkit ? 19132 : 25565; this.RaisePropertyChanged(nameof(ServerPort)); this.RaisePropertyChanged(nameof(CoreHint)); this.RaisePropertyChanged(nameof(CreateInviteHint)); this.RaisePropertyChanged(nameof(InviteHint)); } }
     public decimal ServerPort { get; set; } = 25565;
     public bool AcceptedEula { get; set; }
     public string MicrosoftClientId { get; set; } = "";
@@ -153,27 +153,27 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         InitializeDistribution(downloads); InitializeServerPanel(); InitializeSocialPanel();
         providers = [new ModrinthProvider(downloads), new CurseForgeProvider(http, () => CurseForgeKey, () => linkedService)];
         Navigate = ReactiveCommand.Create<string>(value => Page = int.Parse(value));
-        Cancel = ReactiveCommand.Create(() => operation?.Cancel());
-        CreateInstance = Command(async ct => { var item = await instances.CreateAsync(NewName, NewVersion ?? "", NewLoader, (int)NewMemory, NewIcon, ct, LoaderVersion); Instances.Add(item); SelectedInstance = item; });
-        Launch = Command(ct => LaunchAsync(ct));
-        AddOffline = Command(async ct => { var account = Authentication.Offline(Nickname.Trim()); AddAccount(account); await JsonStore.WriteAsync(Path.Combine(paths.Config, "offline.json"), Accounts.Where(a => !a.IsMicrosoft).ToList(), ct); });
-        MicrosoftLogin = Command(LoginMicrosoftAsync);
-        UnlockVault = Command(async ct => { var accounts = await Task.Run(() => vault.ReadAsync(VaultPassword, ct), ct); foreach (var a in accounts) AddAccount(a); vaultUnlocked = true; });
-        SaveAccounts = Command(async ct => {
+        Cancel = ReactiveCommand.Create(() => SelectedJob?.Source.Cancel());
+        CreateInstance = Command("Создание сборки", Work.None, async ct => { var item = await instances.CreateAsync(NewName, NewVersion ?? "", NewLoader, (int)NewMemory, NewIcon, ct, LoaderVersion); Instances.Add(item); SelectedInstance = item; });
+        Launch = Command("Запуск игры", Work.Game | Work.Runtime | Work.Accounts, ct => LaunchAsync(ct));
+        AddOffline = Command("Добавление профиля", Work.Accounts, async ct => { var account = Authentication.Offline(Nickname.Trim()); AddAccount(account); await SaveSettingsAsync(ct); });
+        MicrosoftLogin = Command("Вход Microsoft", Work.Accounts, LoginMicrosoftAsync);
+        UnlockVault = Command("Открытие хранилища", Work.Accounts, async ct => { var accounts = await Task.Run(() => vault.ReadAsync(VaultPassword, ct), ct); foreach (var a in accounts) AddAccount(a); vaultUnlocked = true; });
+        SaveAccounts = Command("Сохранение профилей", Work.Accounts, async ct => {
             if (!vaultUnlocked && File.Exists(Path.Combine(paths.Config, "accounts.enc"))) throw new InvalidOperationException(UiText.T("Сначала разблокируйте существующее хранилище."));
             await Task.Run(() => vault.SaveAsync(Accounts, VaultPassword, ct), ct); vaultUnlocked = true;
         });
-        RefreshVersions = Command(LoadVersionsAsync);
-        SearchMods = Command(SearchAsync);
-        InstallMod = Command(async ct => { EnsureGameStopped(); var result = SelectedResult ?? throw new InvalidOperationException(UiText.T("Выберите мод.")); await mods.InstallAsync(providers.First(p => p.Name == result.Source), result, RequireInstance(), Report(), ct); RefreshMods(); });
-        ToggleMod = Command(_ => { EnsureGameStopped(); ModService.Toggle(SelectedMod ?? throw new InvalidOperationException(UiText.T("Выберите мод."))); RefreshMods(); return Task.CompletedTask; });
-        DeleteMod = Command(_ => { EnsureGameStopped(); ModService.Delete(SelectedMod ?? throw new InvalidOperationException(UiText.T("Выберите мод.")), paths.Cache); RefreshMods(); return Task.CompletedTask; });
-        OpenMods = Command(_ => { Shell.Open(paths.Mods(RequireInstance().Id)); return Task.CompletedTask; });
-        CreateServer = Command(async ct => { var s = await servers.CreateAsync(ServerName, NewVersion ?? "", NewServerKind, AcceptedEula, (int)ServerPort, Report(), ct); Servers.Add(s); SelectedServer = s; });
-        StartServer = Command(StartManagedServerAsync);
-        StopServer = Command(async ct => { await StopSharingAsync(ct); if (serverProcess is { HasExited: false }) await ServerService.StopAsync(serverProcess, ct); });
-        ShareServer = Command(ShareServerAsync); StopSharing = Command(StopSharingAsync);
-        SaveSettings = Command(SaveSettingsAsync);
+        RefreshVersions = Command("Версии игры", Work.Versions, LoadVersionsAsync);
+        SearchMods = Command("Поиск модов", Work.Mods, SearchAsync);
+        InstallMod = Command("Установка мода", Work.Game, async ct => { EnsureGameStopped(); var result = SelectedResult ?? throw new InvalidOperationException(UiText.T("Выберите мод.")); await mods.InstallAsync(providers.First(p => p.Name == result.Source), result, RequireInstance(), Report(), ct); RefreshMods(); });
+        ToggleMod = Command("Настройка мода", Work.Game, _ => { EnsureGameStopped(); ModService.Toggle(SelectedMod ?? throw new InvalidOperationException(UiText.T("Выберите мод."))); RefreshMods(); return Task.CompletedTask; });
+        DeleteMod = Command("Удаление мода", Work.Game, _ => { EnsureGameStopped(); ModService.Delete(SelectedMod ?? throw new InvalidOperationException(UiText.T("Выберите мод.")), paths.Cache); RefreshMods(); return Task.CompletedTask; });
+        OpenMods = Command("Открытие", Work.None, _ => { Shell.Open(paths.Mods(RequireInstance().Id)); return Task.CompletedTask; });
+        CreateServer = Command("Создание сервера", Work.Server | Work.Runtime, async ct => { var s = await servers.CreateAsync(ServerName, NewVersion ?? "", NewServerKind, AcceptedEula, (int)ServerPort, Report(), ct); Servers.Add(s); SelectedServer = s; });
+        StartServer = Command("Запуск сервера", Work.Server | Work.Runtime, StartManagedServerAsync);
+        StopServer = Command("Остановка сервера", Work.Server | Work.Sharing, async ct => { await StopSharingAsync(ct); if (serverProcess is { HasExited: false }) await ServerService.StopAsync(serverProcess, ct); });
+        ShareServer = Command("Приглашение", Work.Server | Work.Sharing | Work.Game, ShareServerAsync); StopSharing = Command("Закрытие приглашения", Work.Sharing, StopSharingAsync);
+        SaveSettings = Command("Сохранение настроек", Work.Settings, SaveSettingsAsync);
         ConnectSocial = SocialCommand(ct => ConnectAsync(false, ct)); RegisterSocial = SocialCommand(ct => ConnectAsync(true, ct));
         AddFriend = SocialCommand(async ct => { await social.RequestFriendAsync(SelectedSearchUser?.Id ?? FriendName, ct); FriendName = ""; await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Заявка отправлена. Друг увидит её после входа в этот же сервис."); });
         AcceptFriend = SocialCommand(async ct => { var friend = RequireFriend(); if (!friend.Pending) throw new InvalidOperationException(UiText.T("Выберите входящую заявку.")); await social.RequireHub().InvokeAsync("AcceptFriend", friend.Id, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Друг добавлен. Теперь можно общаться."); });
@@ -181,14 +181,14 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         RefreshFriends = new(RefreshFriendsSafelyAsync);
         SendMessage = SocialCommand(async ct => { var friend = SendToGroup ? null : RequireFriend(); if (friend is { Pending: true } or { Outgoing: true }) throw new InvalidOperationException(UiText.T("Сначала примите заявку в друзья.")); var target = SendToGroup ? SelectedGroup ?? throw new InvalidOperationException(UiText.T("Выберите группу.")) : friend!.Id; await social.RequireHub().InvokeAsync("SendMessage", target, MessageText, ct); MessageText = ""; this.RaisePropertyChanged(nameof(MessageText)); });
         CreateGroup = SocialCommand(async ct => { var id = await social.RequireHub().InvokeAsync<string>("CreateGroup", Friends.Where(f => !f.Pending && !f.Outgoing).Select(f => f.Id).ToArray(), ct); SelectedGroup = id; this.RaisePropertyChanged(nameof(SelectedGroup)); });
-        JoinFriend = Command(JoinFriendAsync);
+        JoinFriend = Command("Подключение к другу", Work.Game | Work.Runtime | Work.Accounts | Work.Sharing, JoinFriendAsync);
         InitializeConversations();
         CallFriend = SocialCommand(StartCallAsync);
         AcceptCall = SocialCommand(async ct => {
             if (Incoming) await social.RequireHub().InvokeAsync("AnswerCall", call!.Id, ct);
         });
-        EndCall = Command(_ => FinishCallAsync("Вызов завершён", true));
-        OpenData = Command(_ => { Shell.Open(paths.Root); return Task.CompletedTask; });
+        EndCall = new(() => FinishCallAsync("Вызов завершён", true));
+        OpenData = Command("Открытие", Work.None, _ => { Shell.Open(paths.Root); return Task.CompletedTask; });
         social.FriendsChanged += () => Dispatcher.UIThread.Post(() => { _ = RefreshFriendsSafelyAsync(); });
         social.GroupCreated += id => Dispatcher.UIThread.Post(() => { if (!Groups.Contains(id)) Groups.Add(id); });
         social.Notice += text => Dispatcher.UIThread.Post(() => SocialStatus = text);
@@ -208,22 +208,8 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         var offline = await JsonStore.ReadAsync<List<Account>>(Path.Combine(paths.Config, "offline.json"), ct) ?? [];
         foreach (var a in offline.Where(a => !a.IsMicrosoft)) AddAccount(a);
         SelectedAccount = Accounts.FirstOrDefault(a => a.Uuid == settings.SelectedAccount) ?? Accounts.FirstOrDefault();
-        await LoadDistributionAsync(ct);
-        await LoadVersionsAsync(ct);
-    });
-    private AsyncCommand Command(Func<CancellationToken, Task> action) => new(() => RunAsync(action));
-    private async Task RunAsync(Func<CancellationToken, Task> action)
-    {
-        if (disposed) return;
-        if (!await actionGate.WaitAsync(0)) { Status = UiText.T("Дождитесь текущей операции или отмените её."); return; }
-        operation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token); Busy = true; Progress = 0;
-        try { await action(operation.Token); Status = UiText.T("Готово"); Progress = 100; }
-        catch (OperationCanceledException) { Status = UiText.T("Операция отменена"); }
-        catch (System.Security.Cryptography.CryptographicException e) { Status = UiText.T("Ошибка проверки защиты: ") + e.Message; }
-        catch (Exception e) { Status = e.Message; AppendLog(e.GetType().Name + ": " + e.Message); Log.Warning("Operation failed: {Type}", e.GetType().Name); }
-        finally { Busy = false; operation.Dispose(); operation = null; actionGate.Release(); }
-    }
-    private IProgress<TransferProgress> Report() => new Progress<TransferProgress>(p => { Progress = p.Percent; Status = p.Message; });
+        await Task.WhenAll(LoadDistributionAsync(ct), LoadVersionsAsync(ct));
+    }, "Загрузка лаунчера", Work.Versions | Work.Service | Work.Updates | Work.Settings);
     private async Task LoadVersionsAsync(CancellationToken ct)
     {
         var list = await game.VersionsAsync(ct); Versions.Clear(); foreach (var v in list.Where(v => v.Type == "release")) Versions.Add(v.Id);
@@ -231,12 +217,12 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     }
     private async Task LaunchAsync(CancellationToken ct, int? port = null)
     {
-        EnsureGameStopped(); var account = SelectedAccount ?? throw new InvalidOperationException(UiText.T("Добавьте и выберите аккаунт."));
+        EnsureGameStopped(); var launchInstance = RequireInstance(); var account = SelectedAccount ?? throw new InvalidOperationException(UiText.T("Добавьте и выберите аккаунт."));
         account = await auth.RefreshAsync(account, MicrosoftClientId, ct); AddAccount(account);
         if (account.IsMicrosoft && vaultUnlocked) await vault.SaveAsync(Accounts, VaultPassword, ct);
-        gameProcess?.Dispose(); gameProcess = await game.LaunchAsync(RequireInstance(), account, Report(), AppendLog, ct, port);
+        gameProcess?.Dispose(); gameProcess = await game.LaunchAsync(launchInstance, account, Report(), AppendLog, ct, port);
         gameProcess.Exited += (_, _) => Dispatcher.UIThread.Post(() => {
-            if (social.Connected) Command(async token => { await social.SetGameActivityAsync(false, token); await social.CloseGuestConnectionAsync(); }).Execute(null);
+            if (social.Connected) Command("Статус игры", Work.None, async token => { await social.SetGameActivityAsync(false, token); await social.CloseGuestConnectionAsync(); }).Execute(null);
         });
         if (social.Connected) await social.SetGameActivityAsync(true, ct);
     }
@@ -256,16 +242,29 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private void RefreshMods() { if (SelectedInstance == null) return; Mods.Clear(); foreach (var mod in ModService.Scan(paths.Mods(SelectedInstance.Id))) Mods.Add(mod); }
     private async Task SearchAsync(CancellationToken ct)
     {
+        var searched = RequireInstance(); var query = SearchQuery; var source = Source;
         SearchResults.Clear(); var errors = new List<string>();
-        foreach (var provider in providers.Where(p => Source == UiText.T("Все") || Source == p.Name))
+        foreach (var provider in providers.Where(p => source == UiText.T("Все") || source == p.Name))
         {
             if (provider.Name == "CurseForge" && string.IsNullOrWhiteSpace(CurseForgeKey) && linkedService == null && Source == UiText.T("Все")) continue;
-            try { foreach (var result in await provider.SearchAsync(SearchQuery, RequireInstance(), ct)) SearchResults.Add(result); }
+            try
+            {
+                var results = await provider.SearchAsync(query,searched,ct);
+                if (SelectedInstance?.Id != searched.Id || SearchQuery != query || Source != source) { SearchResults.Clear(); return; }
+                foreach (var result in results) SearchResults.Add(result);
+            }
             catch (HttpRequestException e) { errors.Add(provider.Name + ": " + e.Message); }
         }
         if (errors.Count > 0) throw new InvalidOperationException(string.Join("; ", errors));
     }
+    private readonly SemaphoreSlim settingsWriter = new(1);
     private async Task SaveSettingsAsync(CancellationToken ct)
+    {
+        await settingsWriter.WaitAsync(ct);
+        try { await WriteSettingsAsync(ct); }
+        finally { settingsWriter.Release(); }
+    }
+    private async Task WriteSettingsAsync(CancellationToken ct)
     {
         settings = new(MicrosoftClientId.Trim(), CurseForgeKey.Trim(), SocialUrl.Trim(), (int)NewMemory, Contact.Trim(), SelectedInstance?.Id, SelectedAccount?.Uuid, (int)NatPort, UpdateFeedUrl.Trim(), CheckUpdatesOnStartup, linkedService != null);
         await JsonStore.WriteAsync(Path.Combine(paths.Config, "settings.json"), settings, ct);
@@ -280,11 +279,15 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private async Task ConnectAsync(bool register, CancellationToken ct)
     {
         if (social.Connected) return;
+        await writingCalls;
         ClearConversations();
         SocialStatus = register ? UiText.T("Создаю аккаунт Starlight…") : UiText.T("Подключаю аккаунт Starlight…");
         try { await EnsureSocialServiceAsync(ct); social.NatPort = (int)NatPort; await social.ConnectAsync(SocialUrl, SocialName, SocialPassword, register, ct); SocialStatus = $"Вход выполнен · {social.Session!.Name}";
             SocialPassword = ""; this.RaisePropertyChanged(nameof(SocialPassword));
-            AccountChanged(); await LoadFriendsAsync(ct); }
+            AccountChanged(); LoadCalls();
+            try { await SaveDeviceAsync(ct); }
+            catch (Exception) when (!ct.IsCancellationRequested) { SocialStatus = "Вход выполнен, но его не удалось сохранить на этом компьютере."; }
+            await LoadFriendsAsync(ct); }
         catch (Exception e) { SocialStatus = e is OperationCanceledException ? UiText.T("Подключение отменено") : e.Message; throw; }
     }
     private async Task LoadFriendsAsync(CancellationToken ct)
@@ -307,12 +310,13 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         UiText.Current.LanguageChanged -= OnUiLanguageChanged;
         disposed = true;
         await lifetime.CancelAsync(); modDebounce.Stop(); logTimer.Stop(); friendsTimer.Stop(); friendSearchTimer.Stop(); watcher?.Dispose();
-        await actionGate.WaitAsync();
+        await Task.WhenAll(Jobs.Select(job => job.Done.Task).ToArray());
         await socialActionGate.WaitAsync(); await friendsGate.WaitAsync(); await friendSearchGate.WaitAsync();
-        await voice.DisposeAsync(); await social.DisposeAsync();
+        if (call != null) await FinishCallAsync("Вызов завершён",false);
+        await writingCalls; await voice.DisposeAsync(); await social.DisposeAsync();
         if (publishedPack != null) await publishedPack.DisposeAsync();
         if (serviceProcess is { HasExited: false }) { serviceProcess.Kill(true); await serviceProcess.WaitForExitAsync(); } serviceProcess?.Dispose();
         if (serverProcess is { HasExited: false }) { using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60)); try { await ServerService.StopAsync(serverProcess, timeout.Token); } catch (Exception e) { Log.Warning("Server shutdown: {Type}", e.GetType().Name); } }
-        await consoleGate.WaitAsync(); consoleGate.Release(); if (settingsLoaded) await SaveSettingsAsync(CancellationToken.None); serverProcess?.Dispose(); gameProcess?.Dispose(); http.Dispose(); lifetime.Dispose(); actionGate.Release();
+        await consoleGate.WaitAsync(); consoleGate.Release(); if (settingsLoaded) await SaveSettingsAsync(CancellationToken.None); serverProcess?.Dispose(); gameProcess?.Dispose(); http.Dispose(); lifetime.Dispose();
     }
 }

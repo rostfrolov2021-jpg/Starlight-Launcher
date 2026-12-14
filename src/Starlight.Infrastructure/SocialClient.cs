@@ -25,7 +25,7 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
     private CancellationTokenSource tunnels = new();
     private int hostPort;
     private int hostPackPort;
-    private string? hostRoom;
+    private string? hostRoom, hostVersion;
     private TcpListener? listener;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Task> connections = new();
     public int NatPort { get; set; } = 5089;
@@ -38,8 +38,9 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
             var remote = await RequireHub().InvokeAsync<string[]>("ExchangeCandidates", room, stream, candidates.Distinct().Take(4).ToArray(), ct);
             return remote.Take(4).Select(c => IPEndPoint.TryParse(c, out var endpoint) ? endpoint : null).Where(e => e is { Port: >= 1024 } && e.Address.AddressFamily == AddressFamily.InterNetwork && e.Address.GetAddressBytes()[0] is > 0 and < 224).Cast<IPEndPoint>().ToArray();
         };
+    public bool IsHosting => hostRoom != null;
     public bool Connected => Hub?.State == HubConnectionState.Connected;
-    public Task SetGameActivityAsync(bool playing, CancellationToken ct) => RequireHub().InvokeAsync("SetPresence", new Presence(hostRoom != null ? "Игра открыта друзьям" : playing ? "В игре" : "В сети", hostRoom), ct);
+    public Task SetGameActivityAsync(bool playing, CancellationToken ct) => RequireHub().InvokeAsync("SetPresence", new Presence(hostRoom != null ? "Игра открыта друзьям" : playing ? "В игре" : "В сети", hostRoom, hostVersion), ct);
     public Task CloseGuestConnectionAsync() => hostRoom == null ? StopTunnelsAsync() : Task.CompletedTask;
     public async Task ConnectAsync(string url, string name, string password, bool register, CancellationToken ct)
     {
@@ -62,7 +63,44 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
                 _ => $"Сервис аккаунтов вернул HTTP {(int)response.StatusCode}. Проверьте адрес и состояние сервиса." });
         }
         Session = await response.Content.ReadFromJsonAsync<SocialSession>(ct) ?? throw new InvalidDataException();
-        Hub = new HubConnectionBuilder().WithUrl(new Uri(uri, "hub"), options => options.AccessTokenProvider = () => Task.FromResult<string?>(Session.Token)).WithAutomaticReconnect().Build();
+        await OpenHubAsync(uri, register, ct);
+    }
+    private static HttpRequestMessage DeviceRequest(Uri uri, string route, string key, RememberedLogin? login = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, new Uri(uri, route));
+        request.Headers.Authorization = new("Bearer", key);
+        if (login != null) request.Content = JsonContent.Create(login);
+        return request;
+    }
+    public async Task<DeviceTicket> RememberAsync(CancellationToken ct)
+    {
+        using var req = DeviceRequest(BaseUri!, "auth/device", Session!.Token);
+        using var res = await http.SendAsync(req, ct);
+        return await res.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<DeviceTicket>(ct) ?? throw new InvalidDataException();
+    }
+    public async Task ResumeAsync(string url, DeviceTicket ticket, CancellationToken ct)
+    {
+        var uri = ApiClient.ServiceUri(url);
+        if (uri.Scheme != "https" && !(uri.Scheme == "http" && uri.IsLoopback)) throw new ArgumentException("Нужен HTTPS.");
+        await DisconnectAsync();
+        if (!uri.IsLoopback) await WaitForServiceAsync(uri,ct);
+        using var req = DeviceRequest(uri, "auth/resume", ticket.Secret, new(ticket.Id));
+        using var res = await http.SendAsync(req, ct);
+        if (res.StatusCode == HttpStatusCode.Unauthorized) throw new UnauthorizedAccessException("Войдите в Starlight заново.");
+        Session = await res.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<SocialSession>(ct) ?? throw new InvalidDataException();
+        BaseUri = uri;
+        await OpenHubAsync(uri, false, ct);
+    }
+    public async Task ForgetAsync(DeviceTicket ticket, CancellationToken ct)
+    {
+        using var req = DeviceRequest(BaseUri!, "auth/forget", ticket.Secret, new(ticket.Id));
+        using var res = await http.SendAsync(req, ct);
+        res.EnsureSuccessStatusCode();
+    }
+    private async Task OpenHubAsync(Uri uri, bool register, CancellationToken ct)
+    {
+        var access = Session!.Token;
+        Hub = new HubConnectionBuilder().WithUrl(new Uri(uri, "hub"), options => options.AccessTokenProvider = () => Task.FromResult<string?>(access)).WithAutomaticReconnect().Build();
         Hub.On<ChatMessage>("Message", m => Message?.Invoke(m)); Hub.On("FriendsChanged", () => FriendsChanged?.Invoke());
         Hub.On<string>("GroupCreated", id => GroupCreated?.Invoke(id));
         Hub.On<string,string,string>("IncomingCall", (name, id, secret) => IncomingCall?.Invoke(name, id, secret));
@@ -131,12 +169,13 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
         catch (Exception e) when (e is not OutOfMemoryException) { Notice?.Invoke("Туннель закрыт: " + e.GetType().Name); }
     }
     public HubConnection RequireHub() => Connected ? Hub! : throw new InvalidOperationException("Подключитесь к серверу Starlight.");
-    public async Task<string> HostAsync(int port, string serverName, CancellationToken ct, PublishedFriendPack? pack = null)
+    public async Task<string> HostAsync(int port, string serverName, CancellationToken ct, PublishedFriendPack? pack = null, string? minecraft = null)
     {
         await StopHostingAsync(ct);
+        hostVersion = minecraft;
         hostPort = port; hostPackPort = pack?.Port ?? 0; hostRoom = await RequireHub().InvokeAsync<string>("HostRoom", ct);
         if (pack != null) await RequireHub().InvokeAsync("SetRoomPack", hostRoom, pack.Description, ct);
-        await RequireHub().InvokeAsync("SetPresence", new Presence("Хостит: " + serverName, hostRoom), ct); return hostRoom;
+        await RequireHub().InvokeAsync("SetPresence", new Presence("Хостит: " + serverName, hostRoom, hostVersion), ct); return hostRoom;
     }
     public async Task StopHostingAsync(CancellationToken ct)
     {

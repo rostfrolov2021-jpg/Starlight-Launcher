@@ -77,28 +77,28 @@ public sealed partial class MainViewModel
     {
         catalog = new(new ApiClient(http), () => CurseForgeKey, () => linkedService);
         packInstaller = new(paths, downloads, catalog); updater = new(http, paths);
-        FindPacks = Command(ct => FindPacksAsync(0, ct));
-        NextPacks = Command(ct => FindPacksAsync(packOffset + 25 < packTotal ? packOffset + 25 : packOffset, ct));
-        PreviousPacks = Command(ct => FindPacksAsync(Math.Max(0, packOffset - 25), ct));
-        LoadPackVersions = Command(async ct => { var pack = SelectedPack ?? throw new InvalidOperationException(UiText.T("Выберите сборку в списке.")); PackVersions.Clear(); foreach (var version in await catalog.VersionsAsync(pack, ct)) PackVersions.Add(version); SelectedPackVersion = PackVersions.FirstOrDefault(); });
-        InstallPack = Command(async ct => { var item = await packInstaller.DownloadAsync(SelectedPack ?? throw new InvalidOperationException(UiText.T("Выберите сборку.")), SelectedPackVersion ?? throw new InvalidOperationException(UiText.T("Нажмите «Версии» и выберите выпуск.")), PackName, (int)NewMemory, Report(), ct); Instances.Add(item); SelectedInstance = item; Page = 0; });
-        ImportPack = Command(async ct => { var file = PickPackFile == null ? null : await PickPackFile(); if (file == null) return; var item = await packInstaller.ImportAsync(file, PackName, (int)NewMemory, Report(), ct); Instances.Add(item); SelectedInstance = item; Page = 0; });
-        OpenPackPage = Command(_ => { var address = SelectedPack?.Website ?? throw new InvalidOperationException(UiText.T("Выберите сборку.")); if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == "https") Shell.Open(address); return Task.CompletedTask; });
-        LinkService = Command(async ct => { await LinkServiceAsync(ct); await SaveSettingsAsync(ct); });
-        StartLocalService = Command(StartServiceAsync);
-        StopLocalService = Command(async _ => { if (serviceProcess is { HasExited: false }) { serviceProcess.Kill(true); await serviceProcess.WaitForExitAsync(); } serviceProcess?.Dispose(); serviceProcess = null; ServiceStatus = UiText.T("Локальный сервис остановлен."); });
-        OpenService = Command(_ => { Shell.Open(ApiClient.ServiceUri(SocialUrl).AbsoluteUri); return Task.CompletedTask; });
-        OpenServiceFolder = Command(_ => { var folder = Path.Combine(paths.Root, "service"); Directory.CreateDirectory(folder); Shell.Open(folder); return Task.CompletedTask; });
-        OpenServerFolder = Command(_ => { Shell.Open(paths.Server((SelectedServer ?? throw new InvalidOperationException(UiText.T("Выберите сервер."))).Id)); return Task.CompletedTask; });
-        OpenInstanceFolder = Command(_ => { Shell.Open(paths.Game(RequireInstance().Id)); return Task.CompletedTask; });
-        CheckUpdates = Command(CheckUpdatesAsync);
-        ApplyUpdate = Command(async ct => {
+        FindPacks = Command("Поиск сборок", Work.Packs, ct => FindPacksAsync(0, ct));
+        NextPacks = Command("Следующая страница", Work.Packs, ct => FindPacksAsync(packOffset + 25 < packTotal ? packOffset + 25 : packOffset, ct));
+        PreviousPacks = Command("Предыдущая страница", Work.Packs, ct => FindPacksAsync(Math.Max(0, packOffset - 25), ct));
+        LoadPackVersions = Command("Версии сборки", Work.Packs, async ct => { var pack = SelectedPack ?? throw new InvalidOperationException(UiText.T("Выберите сборку в списке.")); PackVersions.Clear(); foreach (var version in await catalog.VersionsAsync(pack, ct)) PackVersions.Add(version); SelectedPackVersion = PackVersions.FirstOrDefault(); });
+        InstallPack = Command("Установка сборки", Work.None, async ct => { var item = await packInstaller.DownloadAsync(SelectedPack ?? throw new InvalidOperationException(UiText.T("Выберите сборку.")), SelectedPackVersion ?? throw new InvalidOperationException(UiText.T("Нажмите «Версии» и выберите выпуск.")), PackName, (int)NewMemory, Report(), ct); Instances.Add(item); if (IsCatalog) { SelectedInstance = item; Page = 0; } });
+        ImportPack = Command("Импорт сборки", Work.None, async ct => { var file = PickPackFile == null ? null : await PickPackFile(); if (file == null) return; var item = await packInstaller.ImportAsync(file, PackName, (int)NewMemory, Report(), ct); Instances.Add(item); if (IsCatalog) { SelectedInstance = item; Page = 0; } });
+        OpenPackPage = Command("Открытие", Work.None, _ => { var address = SelectedPack?.Website ?? throw new InvalidOperationException(UiText.T("Выберите сборку.")); if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == "https") Shell.Open(address); return Task.CompletedTask; });
+        LinkService = Command("Подключение сервиса", Work.Settings | Work.Service, async ct => { await LinkServiceAsync(ct); await SaveSettingsAsync(ct); });
+        StartLocalService = Command("Запуск сервиса", Work.Service, StartServiceAsync);
+        StopLocalService = Command("Остановка сервиса", Work.Service, async _ => { if (serviceProcess is { HasExited: false }) { serviceProcess.Kill(true); await serviceProcess.WaitForExitAsync(); } serviceProcess?.Dispose(); serviceProcess = null; ServiceStatus = UiText.T("Локальный сервис остановлен."); });
+        OpenService = Command("Открытие", Work.None, _ => { Shell.Open(ApiClient.ServiceUri(SocialUrl).AbsoluteUri); return Task.CompletedTask; });
+        OpenServiceFolder = Command("Открытие", Work.None, _ => { var folder = Path.Combine(paths.Root, "service"); Directory.CreateDirectory(folder); Shell.Open(folder); return Task.CompletedTask; });
+        OpenServerFolder = Command("Открытие", Work.None, _ => { Shell.Open(paths.Server((SelectedServer ?? throw new InvalidOperationException(UiText.T("Выберите сервер."))).Id)); return Task.CompletedTask; });
+        OpenInstanceFolder = Command("Открытие", Work.None, _ => { Shell.Open(paths.Game(RequireInstance().Id)); return Task.CompletedTask; });
+        CheckUpdates = Command("Проверка обновлений", Work.Updates, CheckUpdatesAsync);
+        ApplyUpdate = Command("Обновление", Work.All, async ct => {
             EnsureGameStopped(); if (serverProcess is { HasExited: false }) throw new InvalidOperationException(UiText.T("Перед обновлением остановите игровой сервер."));
             await CheckUpdatesAsync(ct); if (!UpdateAvailable) return;
             var request = await updater.PrepareAsync(AppContext.BaseDirectory, Report(), ct);
             await SaveSettingsAsync(ct); UpdateService.StartHelper(request); CloseForUpdate?.Invoke();
         });
-        // These two actions must remain usable while the authorization polling occupies the action gate.
+
         OpenMicrosoftPage = new(() => { if (HasLoginCode) Shell.Open(loginUrl); return Task.CompletedTask; });
         CopyMicrosoftCode = new(async () => { if (CopyText != null && HasLoginCode) await CopyText(UserCode); });
         MicrosoftSetupHelp = new(() => { Shell.Open("https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app"); return Task.CompletedTask; });
@@ -164,8 +164,9 @@ public sealed partial class MainViewModel
     private async Task LoadDistributionAsync(CancellationToken ct)
     {
         UpdateFeedUrl = UpdateChannels.Migrate(settings.UpdateFeedUrl); CheckUpdatesOnStartup = settings.CheckUpdatesOnStartup;
-        await DiscoverOfficialSocialAsync(false, ct);
+        if (!HasSavedLogin) await DiscoverOfficialSocialAsync(false, ct);
         if (settings.ServiceLinked) { try { await EnsureSocialServiceAsync(ct); using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await LinkServiceAsync(timeout.Token); } catch (Exception e) when (!ct.IsCancellationRequested) { ServiceStatus = UiText.T("Сервис недоступен: ") + e.Message; linkedService = settings.SocialUrl; } }
+        _ = RunAsync(AutoLoginAsync, "Вход Starlight", Work.None);
         if (CheckUpdatesOnStartup && UpdateFeedUrl.Length > 0) { try { using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(5)); await CheckUpdatesAsync(timeout.Token); } catch (Exception) when (!ct.IsCancellationRequested) { UpdateStatus = UiText.T("Не удалось проверить обновления. Проверку можно повторить вручную."); } }
     }
     private async Task LoginMicrosoftAsync(CancellationToken ct)

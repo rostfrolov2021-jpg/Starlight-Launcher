@@ -80,14 +80,16 @@
               <ListBox ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}" Height="175"><ListBox.ItemTemplate><DataTemplate><StackPanel Margin="5,9" Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{Binding Version}" Classes="muted" FontSize="11"/><TextBlock Text="{Binding Kind}" Classes="muted" FontSize="11"/></StackPanel></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
               <Grid ColumnDefinitions="*,*"><Button Content="{Binding [Text097], Source={x:Static local:UiText.Current}}" Command="{Binding StartServer}" Classes="primary" Margin="0,0,6,0" Padding="10,10"/><Button Grid.Column="1" Content="{Binding [Text172], Source={x:Static local:UiText.Current}}" Command="{Binding StopServer}" Padding="10,10"/></Grid>
               <Button Content="{Binding [Text181], Source={x:Static local:UiText.Current}}" Command="{Binding OpenServerFolder}" HorizontalAlignment="Stretch"/>
+              <TextBlock Text="{Binding InviteHint}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
               <Button Content="{Binding [Text217], Source={x:Static local:UiText.Current}}" Command="{Binding ShareServer}" HorizontalAlignment="Stretch"/>
+              <TextBlock Text="{Binding SocialStatus}" FontSize="11" TextWrapping="Wrap" Foreground="#A8BAB2"/>
               <TextBlock Text="{Binding [Text117], Source={x:Static local:UiText.Current}}" Classes="muted"/>
               <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
               <Button Content="{Binding [Text094], Source={x:Static local:UiText.Current}}" Command="{Binding StopSharing}" HorizontalAlignment="Stretch"/>
               <Button Content="{Binding [Text280], Source={x:Static local:UiText.Current}}" Command="{Binding DeleteServer}" HorizontalAlignment="Stretch"/>
               <Button Content="{Binding [Text184], Source={x:Static local:UiText.Current}}" Command="{Binding RestoreDeletedServer}" IsVisible="{Binding CanRestoreServer}" HorizontalAlignment="Stretch"/>
               <Button Content="{Binding [Text024], Source={x:Static local:UiText.Current}}" Command="{Binding OpenDeletedServers}" FontSize="11" HorizontalAlignment="Stretch"/>
-              <Expander Header="{Binding [Text265], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch"><StackPanel Spacing="9"><TextBox Text="{Binding ServerName}" Watermark="{Binding [Text141], Source={x:Static local:UiText.Current}}"/><TextBlock Text="{Binding [Text288], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding ServerKinds}" SelectedItem="{Binding NewServerKind}"/><TextBlock Text="{Binding CoreHint}" TextWrapping="Wrap" Classes="muted" FontSize="11"/><TextBlock Text="{Binding [Text033], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/><TextBlock Text="{Binding [Text214], Source={x:Static local:UiText.Current}}" Classes="label"/><NumericUpDown Value="{Binding ServerPort}" Minimum="1024" Maximum="65535" FormatString="0"/><CheckBox IsChecked="{Binding AcceptedEula}" Content="{Binding [Text221], Source={x:Static local:UiText.Current}}" FontSize="12"/><Button Content="{Binding [Text247], Source={x:Static local:UiText.Current}}" Command="{Binding CreateServer}" Classes="primary"/></StackPanel></Expander>
+              <Expander Header="{Binding [Text265], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch"><StackPanel Spacing="9"><TextBox Text="{Binding ServerName}" Watermark="{Binding [Text141], Source={x:Static local:UiText.Current}}"/><TextBlock Text="{Binding [Text288], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding ServerKinds}" SelectedItem="{Binding NewServerKind}"/><TextBlock Text="{Binding CoreHint}" TextWrapping="Wrap" Classes="muted" FontSize="11"/><TextBlock Text="{Binding CreateInviteHint}" Classes="muted" FontSize="12" TextWrapping="Wrap"/><TextBlock Text="{Binding [Text033], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/><TextBlock Text="{Binding [Text214], Source={x:Static local:UiText.Current}}" Classes="label"/><NumericUpDown Value="{Binding ServerPort}" Minimum="1024" Maximum="65535" FormatString="0"/><CheckBox IsChecked="{Binding AcceptedEula}" Content="{Binding [Text221], Source={x:Static local:UiText.Current}}" FontSize="12"/><Button Content="{Binding [Text247], Source={x:Static local:UiText.Current}}" Command="{Binding CreateServer}" Classes="primary"/></StackPanel></Expander>
             </StackPanel>
             <Border Grid.Column="1" Classes="card"><StackPanel Spacing="12">
               <TextBlock Text="{Binding SelectedServer.Name}" FontSize="21" FontWeight="SemiBold"/>
@@ -132,6 +134,20 @@
           </StackPanel></Border>
           <StackPanel Spacing="12" IsVisible="{Binding SignedIn}">
           <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{Binding VoiceStatus}" Foreground="#A8BAB2"/><WrapPanel><Button Content="{Binding [Text207], Source={x:Static local:UiText.Current}}" IsVisible="{Binding !HasCall}" Command="{Binding CallFriend}" Margin="0,0,8,0"/><Button Content="{Binding [Text223], Source={x:Static local:UiText.Current}}" IsVisible="{Binding Incoming}" Command="{Binding AcceptCall}" Margin="0,0,8,0"/><Button Content="{Binding [Text092], Source={x:Static local:UiText.Current}}" IsVisible="{Binding HasCall}" Command="{Binding EndCall}" Margin="0,0,16,0"/><CheckBox Content="{Binding [Text131], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Muted}" Margin="0,0,12,0"/><CheckBox Content="{Binding [Text102], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Deafened}"/></WrapPanel><Grid ColumnDefinitions="Auto,*"><TextBlock Text="{Binding [Text068], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center" Classes="muted"/><Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="1" Margin="20,0"/></Grid></StackPanel></Border>
+          <Expander Header="История звонков" IsVisible="{Binding HasHistory}" HorizontalAlignment="Stretch">
+            <ScrollViewer MaxHeight="240"><ItemsControl ItemsSource="{Binding CallHistory}">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Border BorderBrush="#383E43" BorderThickness="0,0,0,1" Padding="4,10">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Foreground="{Binding Tint}" FontSize="13" MaxWidth="340" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Row="1" Text="{Binding Direction}" Classes="muted" FontSize="12"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Date}" Classes="muted" FontSize="12"/>
+                  </Grid>
+                </Border>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl></ScrollViewer>
+          </Expander>
           <TextBlock Text="{Binding FriendActionStatus}" TextWrapping="Wrap" Foreground="#D9BB85"/>
           <Grid ColumnDefinitions="280,*">
             <Border Classes="card" Margin="0,0,16,0"><StackPanel Spacing="10">
@@ -160,6 +176,13 @@
             <TextBlock Text="Аккаунт Starlight" FontSize="20" FontWeight="SemiBold"/>
             <TextBlock Text="Один аккаунт для сайта, друзей, переписки и звонков. Ник — 3–24 латинские буквы, цифры или _. Пароль — от 12 символов." Classes="muted" TextWrapping="Wrap"/>
           <Border IsVisible="{Binding !SignedIn}"><Grid ColumnDefinitions="*,*,Auto,Auto"><TextBox Text="{Binding SocialName}" Watermark="{Binding [Text110], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><TextBox Grid.Column="1" Text="{Binding SocialPassword}" PasswordChar="●" Watermark="{Binding [Text194], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><Button Grid.Column="2" Content="{Binding [Text039], Source={x:Static local:UiText.Current}}" Command="{Binding ConnectSocial}" Classes="primary" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding [Text230], Source={x:Static local:UiText.Current}}" Command="{Binding RegisterSocial}"/></Grid></Border>
+            <StackPanel IsVisible="{Binding !SignedIn}" Spacing="8">
+              <CheckBox IsChecked="{Binding RememberLogin}" IsVisible="{Binding CanRememberLogin}" Content="Запомнить вход на этом ПК на 90 дней"/>
+              <WrapPanel IsVisible="{Binding HasSavedLogin}">
+                <Button Content="Повторить вход" Command="{Binding RetryLogin}" Margin="0,0,8,0"/>
+                <Button Content="Забыть аккаунт на ПК" Command="{Binding ForgetLogin}"/>
+              </WrapPanel>
+            </StackPanel>
             <TextBlock Text="{Binding SocialStatus}" TextWrapping="Wrap"/>
             <StackPanel IsVisible="{Binding SignedIn}" Spacing="10">
               <TextBlock Text="{Binding SocialIdentity}" Classes="muted"/>
@@ -207,7 +230,13 @@
       </Grid>
     </ScrollViewer>
     <Border Grid.Column="1" Grid.Row="1" Background="#17191D" BorderBrush="#33363C" BorderThickness="0,1,0,0" Padding="30,14">
-      <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,5"><TextBlock Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,16,8"/><Button Grid.Column="1" Content="{Binding [Text183], Source={x:Static local:UiText.Current}}" Command="{Binding Cancel}" IsVisible="{Binding Busy}" Padding="14,6" Margin="0,0,0,8"/><ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding Progress}" Minimum="0" Maximum="100" Height="3" Foreground="#A8BAB2" Background="#33363C"/></Grid>
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="*,5">
+        <TextBlock Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,14,6"/>
+        <TextBlock Grid.Column="1" IsVisible="{Binding Busy}" Text="{Binding JobCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,6"/>
+        <ComboBox Grid.Column="2" IsVisible="{Binding Busy}" Width="192" ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}" FontSize="12" Margin="0,0,8,6"/>
+        <Button Grid.Column="3" Content="{Binding [Text183], Source={x:Static local:UiText.Current}}" Command="{Binding Cancel}" IsVisible="{Binding Busy}" Padding="14,6" Margin="0,0,0,6"/>
+        <ProgressBar Grid.Row="1" Grid.ColumnSpan="4" Value="{Binding Progress}" Minimum="0" Maximum="100" Height="3" Foreground="#A8BAB2" Background="#33363C"/>
+      </Grid>
     </Border>
     <Border Grid.Column="1" Grid.Row="1" IsVisible="{Binding Incoming}" Background="#203C34" Padding="24,12">
       <Grid ColumnDefinitions="*,Auto,Auto">

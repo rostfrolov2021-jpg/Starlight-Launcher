@@ -35,12 +35,14 @@ public sealed record LocalServer(Guid Id, string Name, string Version, ServerKin
 public sealed record ServerOptions(bool OnlineMode = true, bool NetworkAccess = false, bool WhiteList = false, int MaxPlayers = 20, string Motd = "Starlight server");
 public sealed record ServerLaunch(int JavaMajor, string[] Arguments, string Source, string Build);
 public sealed record SocialLogin(string Name, string Password);
+public sealed record RememberedLogin(string Id);
+public sealed record DeviceTicket(string Id, string Secret, DateTimeOffset Expires);
 public sealed record SocialSession(string Id, string Name, string Token);
-public sealed record Friend(string Id, string Name, string Status, string? Room, bool Pending = false, bool Outgoing = false);
+public sealed record Friend(string Id, string Name, string Status, string? Room, bool Pending = false, bool Outgoing = false, string? Minecraft = null);
 public sealed record SocialUser(string Id, string Name);
 public sealed record SharedPack(string Name, string Minecraft, ModLoader Loader, string? LoaderVersion, long Bytes, string Sha256, int Files);
 public sealed record ChatMessage(string From, string Name, string Target, string Text, DateTimeOffset At);
-public sealed record Presence(string Status, string? Room = null);
+public sealed record Presence(string Status, string? Room = null, string? Minecraft = null);
 public sealed record ServiceInfo(string Service, string Version, string? MicrosoftClientId, int NatPort, string UpdateFeedPath, bool CurseForgeAvailable);
 public sealed record DeviceLogin(string UserCode, string VerificationUri, DateTimeOffset ExpiresAt);
 public sealed record PackProject(string Source, string Id, string Name, string Description, string Author, long Downloads, string Website)
