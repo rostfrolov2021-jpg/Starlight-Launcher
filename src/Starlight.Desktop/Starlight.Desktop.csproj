@@ -6,7 +6,11 @@
     <ApplicationIcon>Assets/starlight.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Starlight.Infrastructure/Starlight.Infrastructure.csproj" /></ItemGroup>
-  <ItemGroup><AvaloniaResource Include="Assets/starlight.png" /></ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/starlight.png" />
+    <AvaloniaResource Include="Assets/Studio/**" />
+    <None Update="Assets/Studio/fonts/OFL.txt;Assets/Studio/build-icons/GPL-3.0.txt;Assets/Studio/NOTICE.txt;Assets/Studio/build-icons/NOTICE" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
   <ItemGroup><EmbeddedResource Include="Localization/Strings.json" LogicalName="Starlight.Localization.Strings.json" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />

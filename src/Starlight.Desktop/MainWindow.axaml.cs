@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         AvaloniaXamlLoader.Load(this); DataContext = model;
+        model.ChooseArtwork = (emoji, selected) => new ArtworkPicker(emoji, selected).ShowDialog<string?>(this);
         model.CopyText = text => Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
         model.CloseForUpdate = () => Dispatcher.UIThread.Post(Close);
         model.ConfirmMultiplayer = async (title, text) => {
@@ -53,7 +54,9 @@ public sealed partial class MainWindow : Window
                     model.SelectedLanguage = model.LanguageOptions.First(option => option.Code == language);
                     await Task.Delay(300);
                     var expected = language == "en" ? "Settings" : "Настройки";
-                    if (!this.GetVisualDescendants().OfType<Button>().Any(button => Equals(button.Content, expected)))
+                    var navLabels = this.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("nav"))
+                        .SelectMany(b => b.GetVisualDescendants().OfType<TextBlock>()).Select(b => b.Text).ToList();
+                    if (!navLabels.Contains(expected) || !navLabels.Contains(language == "en" ? "Shop" : "Магазин"))
                         throw new InvalidOperationException("Language did not update the live navigation: " + language);
                     if (model.Source != "Modrinth" || model.PackLoader != "Forge" || UiText.Russian(model.PackSort) != "Новые")
                         throw new InvalidOperationException("Language change reset catalog filters");
@@ -76,7 +79,7 @@ public sealed partial class MainWindow : Window
             if (Environment.GetEnvironmentVariable("STARLIGHT_SCREENSHOT_DIR") is { Length: > 0 } screenshotDirectory)
             {
                 Directory.CreateDirectory(screenshotDirectory);
-                for (var page = 0; page < 9; page++)
+                for (var page = 0; page < 10; page++)
                 {
                     model.Page = page; await Task.Delay(250);
                     using var bitmap = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height), new Vector(96, 96));

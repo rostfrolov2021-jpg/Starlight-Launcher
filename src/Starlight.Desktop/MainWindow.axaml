@@ -1,95 +1,186 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Starlight.Desktop" x:Class="Starlight.Desktop.MainWindow" Title="Starlight Launcher" Width="1260" Height="840" MinWidth="1050" MinHeight="720"
-        Background="#1C1E22" Icon="avares://Starlight/Assets/starlight.png">
+        Background="#15121F" Icon="avares://Starlight/Assets/starlight.png">
   <Grid ColumnDefinitions="210,*" RowDefinitions="*,76">
-    <Border Grid.RowSpan="2" Background="#17191D" BorderBrush="#33363C" BorderThickness="0,0,1,0" Padding="16,26,14,20">
+    <Border Grid.RowSpan="2" Background="#100E19" BorderBrush="#30283F" BorderThickness="0,0,1,0" Padding="15,21,14,12">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Spacing="5" Margin="0,0,0,32">
-          <TextBlock Text="Starlight" FontSize="21" FontWeight="Bold" Foreground="#A8BAB2" />
-          <TextBlock Text="Minecraft Launcher" FontSize="9" LetterSpacing="0" Foreground="#A8BAB2" Margin="0,4,0,0"/>
+        <StackPanel DockPanel.Dock="Top" Spacing="5" Margin="0,0,0,18">
+          <StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/starlight.png" Width="34" Height="34"/><TextBlock Text="Starlight" VerticalAlignment="Center" FontFamily="avares://Starlight/Assets/Studio/fonts#Unbounded" FontSize="19" FontWeight="Bold" Foreground="#F8EDFF"/></StackPanel>
+          <TextBlock Text="MINECRAFT LAUNCHER" FontSize="9" LetterSpacing="1.4" Foreground="#C4A7E8" Margin="10,5,0,0"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Spacing="10">
-          <Border Background="#25282E" CornerRadius="4" Padding="12">
-            <StackPanel Spacing="5"><TextBlock Text="{Binding [Text021], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#A8BAB2"/><ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" FontSize="11"/></StackPanel>
+          <Border Background="#211D30" CornerRadius="4" Padding="12">
+            <StackPanel Spacing="5"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text021], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#C4A7E8" VerticalAlignment="Center"/><Image Grid.Column="1" Source="{Binding EquippedPreview}" IsVisible="{Binding Equipped}" Width="31" Height="30" ToolTip.Tip="{Binding EquippedName}"/></Grid><ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" FontSize="11"/></StackPanel>
           </Border>
           <Button Content="{Binding [Text084], Source={x:Static local:UiText.Current}}" IsVisible="{Binding UpdateAvailable}" Command="{Binding Navigate}" CommandParameter="8" Classes="primary" FontSize="11"/><TextBlock Text="{Binding AppVersion}" Classes="muted" FontSize="11" Margin="8,6"/>
         </StackPanel>
-        <StackPanel>
-          <TextBlock Text="{Binding [Text191], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#A8BAB2" Margin="10,0,0,10" LetterSpacing="1.5"/>
-          <Button Classes="nav" Classes.active="{Binding IsLibrary}" Content="{Binding [Text135], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="0"/>
-          <Button Classes="nav" Classes.active="{Binding IsMods}" Content="{Binding [Text133], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="1"/>
-          <Button Classes="nav" Classes.active="{Binding IsCatalog}" Content="Modpacks" Command="{Binding Navigate}" CommandParameter="7"/>
-          <Button Classes="nav" Classes.active="{Binding IsServers}" Content="{Binding [Text243], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="2"/>
-          <Button Classes="nav" Classes.active="{Binding IsSocial}" Content="{Binding [Text089], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="3"/>
-          <Border Height="1" Background="#33363C" Margin="8,24"/>
-          <TextBlock Text="{Binding [Text122], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#A8BAB2" Margin="10,0,0,10" LetterSpacing="1.5"/>
-          <Button Classes="nav" Classes.active="{Binding IsAccounts}" Content="{Binding [Text023], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="4"/>
-          <Button Classes="nav" Classes.active="{Binding IsSettings}" Content="{Binding [Text146], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="5"/>
-          <Button Classes="nav" Classes.active="{Binding IsUpdates}" Content="{Binding [Text164], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="8"/>
-          <Button Classes="nav" Classes.active="{Binding IsLogs}" Content="{Binding [Text121], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="6"/>
-        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+          <TextBlock Text="{Binding [Text191], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#C4A7E8" Margin="10,0,0,10" LetterSpacing="1.5"/>
+          <Button Classes="nav" Classes.active="{Binding IsLibrary}" Command="{Binding Navigate}" CommandParameter="0"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/build-icons/grass-block.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text135], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsMods}" Command="{Binding Navigate}" CommandParameter="1"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/build-icons/cogwheel.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text133], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsCatalog}" Command="{Binding Navigate}" CommandParameter="7"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/build-icons/backpack.png" Width="23" Height="23"/><TextBlock Text="Modpacks" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsServers}" Command="{Binding Navigate}" CommandParameter="2"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/lobby/servers@2x.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text243], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsSocial}" Command="{Binding Navigate}" CommandParameter="3"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/lobby/duo@2x.webp" Width="23" Height="23"/><TextBlock Text="{Binding [Text089], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsShop}" Command="{Binding Navigate}" CommandParameter="9"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/packs/purse.png" Width="23" Height="23"/><TextBlock Text="{Binding [Shop], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Border Height="1" Background="#30283F" Margin="8,13"/>
+          <TextBlock Text="{Binding [Text122], Source={x:Static local:UiText.Current}}" FontSize="10" Foreground="#C4A7E8" Margin="10,0,0,10" LetterSpacing="1.5"/>
+          <Button Classes="nav" Classes.active="{Binding IsAccounts}" Command="{Binding Navigate}" CommandParameter="4"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/lobby/skins@2x.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text023], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsSettings}" Command="{Binding Navigate}" CommandParameter="5"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/build-icons/wrench.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text146], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsUpdates}" Command="{Binding Navigate}" CommandParameter="8"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/build-icons/engine.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text164], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+          <Button Classes="nav" Classes.active="{Binding IsLogs}" Command="{Binding Navigate}" CommandParameter="6"><StackPanel Orientation="Horizontal" Spacing="10"><Image Source="/Assets/Studio/build-icons/terminal.png" Width="23" Height="23"/><TextBlock Text="{Binding [Text121], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button>
+        </StackPanel></ScrollViewer>
       </DockPanel>
     </Border>
     <ScrollViewer x:Name="MainScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto">
       <Grid Margin="34,28">
-        <StackPanel IsVisible="{Binding IsLibrary}" Spacing="24">
-          <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="{Binding [Text135], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding [Text055], Source={x:Static local:UiText.Current}}" Classes="muted" Margin="0,8,0,0"/></StackPanel><Border Grid.Column="1" VerticalAlignment="Center" Background="#292F33" CornerRadius="4" Padding="14,8"><TextBlock Text="Java Edition" Foreground="#A8BAB2" FontSize="10" LetterSpacing="1"/></Border></Grid>
-          <Border Height="140" CornerRadius="7" ClipToBounds="True" BorderBrush="#3A4853" BorderThickness="1">
-            <Viewbox Stretch="UniformToFill"><Canvas Width="980" Height="160">
-              <Canvas.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#352347" Offset="0"/><GradientStop Color="#141E34" Offset="0.6"/><GradientStop Color="#16404D" Offset="1"/></LinearGradientBrush></Canvas.Background>
-              <Ellipse Width="104" Height="104" Fill="#46527B" Canvas.Left="702" Canvas.Top="8"/><Ellipse Width="72" Height="72" Fill="#7B7CAC" Canvas.Left="718" Canvas.Top="24"/>
-              <Polygon Points="0,170 140,65 310,170" Fill="#353451"/><Polygon Points="100,170 310,20 535,170" Fill="#3E4C64"/><Polygon Points="310,20 310,170 535,170" Fill="#26334D"/><Polygon Points="310,20 268,56 300,49 318,63 338,40" Fill="#9EAFBE"/>
-              <Polygon Points="370,170 595,69 810,170" Fill="#29475B"/><Polygon Points="560,170 775,52 980,170" Fill="#22616A"/><Polygon Points="775,52 775,170 980,170" Fill="#1D424F"/>
-              <Ellipse Width="3" Height="3" Fill="#C8CBD9" Canvas.Left="164" Canvas.Top="24"/><Ellipse Width="2" Height="2" Fill="#C8CBD9" Canvas.Left="470" Canvas.Top="38"/><Ellipse Width="3" Height="3" Fill="#C8CBD9" Canvas.Left="875" Canvas.Top="22"/>
-            </Canvas></Viewbox>
+        <StackPanel IsVisible="{Binding IsLibrary}" Spacing="20">
+          <Border Height="222" CornerRadius="16" ClipToBounds="True" Background="#281636">
+            <Grid>
+              <Image Classes="pixel" Source="/Assets/Studio/season/sky.png" Stretch="Fill"/>
+              <Image Classes="pixel" Source="/Assets/Studio/season/far.png" Stretch="Fill" Height="87" VerticalAlignment="Bottom" Margin="0,0,0,9"/>
+              <Image Classes="pixel" Source="/Assets/Studio/season/mid.png" Stretch="Fill" Height="87" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
+              <Image Classes="pixel" Source="/Assets/Studio/season/near.png" Stretch="Fill" Height="96" VerticalAlignment="Bottom"/>
+              <Border><Border.Background><LinearGradientBrush StartPoint="0%,50%" EndPoint="78%,50%"><GradientStop Color="#DC180E2C" Offset="0"/><GradientStop Color="#9B251234" Offset="0.42"/><GradientStop Color="#00241230" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+              <StackPanel VerticalAlignment="Center" Margin="32,0" Spacing="10" HorizontalAlignment="Left">
+                <TextBlock Classes="pixel" Text="JAVA EDITION" Foreground="#FFDCA8" FontSize="12" LetterSpacing="2"/>
+                <TextBlock Text="{Binding [Text135], Source={x:Static local:UiText.Current}}" FontSize="38" FontWeight="Bold" Foreground="White"/>
+                <Button Classes="primary play" Content="{Binding [Text076], Source={x:Static local:UiText.Current}}" Command="{Binding Navigate}" CommandParameter="7" Margin="0,9,0,0" FontSize="14"/>
+              </StackPanel>
+            </Grid>
           </Border>
-          <WrapPanel><Button Content="{Binding [Text076], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding Navigate}" CommandParameter="7" Margin="0,0,8,0"/><Button Content="{Binding [Text180], Source={x:Static local:UiText.Current}}" Command="{Binding OpenInstanceFolder}"/></WrapPanel>
-          <Grid ColumnDefinitions="*,330">
-            <StackPanel Spacing="14" Margin="0,0,22,0">
-              <TextBlock Text="{Binding [Text025], Source={x:Static local:UiText.Current}}" FontSize="19" FontWeight="SemiBold"/>
-              <ListBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}" MinHeight="120" MaxHeight="250" Background="Transparent">
-                <ListBox.ItemTemplate><DataTemplate><Border Padding="8,12"><Grid ColumnDefinitions="52,*"><Border Background="#2C3337" CornerRadius="4" Width="42" Height="42"><TextBlock Text="{Binding Icon}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="23" Foreground="#A8BAB2"/></Border><StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" Spacing="12"><TextBlock Text="{Binding MinecraftVersion}" Classes="muted" FontSize="11"/><TextBlock Text="{Binding Loader}" Foreground="#A8BAB2" FontSize="11"/></StackPanel></StackPanel></Grid></Border></DataTemplate></ListBox.ItemTemplate>
+          <Grid ColumnDefinitions="*,312">
+            <StackPanel Spacing="12" Margin="0,0,20,0">
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Text="{Binding [HeadSub], Source={x:Static local:UiText.Current}}" TextTrimming="CharacterEllipsis" FontWeight="Bold" FontSize="19" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" IsVisible="{Binding HasSelectedInstance}" Content="{Binding [EditIcon], Source={x:Static local:UiText.Current}}" Command="{Binding EditInstanceIcon}" Padding="8,8" FontSize="12" Margin="0,0,6,0"/>
+                <Button Grid.Column="2" IsVisible="{Binding HasSelectedInstance}" Content="{Binding [Text180], Source={x:Static local:UiText.Current}}" Command="{Binding OpenInstanceFolder}" Padding="10,8" FontSize="12"/>
+              </Grid>
+              <Border Classes="card" IsVisible="{Binding !HasInstances}" Padding="20,24">
+                <StackPanel Spacing="10"><Image Source="/Assets/Studio/build-icons/grass-block.png" Width="83" Height="83"/>
+                  <TextBlock Text="{Binding [Empty], Source={x:Static local:UiText.Current}}" FontWeight="Bold" FontSize="18" TextAlignment="Center" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding [EmptySub], Source={x:Static local:UiText.Current}}" TextAlignment="Center" TextWrapping="Wrap" FontSize="13" Classes="muted" MaxWidth="270"/>
+                </StackPanel>
+              </Border>
+              <ListBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}" MaxHeight="270" IsVisible="{Binding HasInstances}" Background="Transparent" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem"><Setter Property="Background" Value="#221E31"/><Setter Property="Padding" Value="10,9"/><Setter Property="Margin" Value="0,2,4,5"/><Setter Property="CornerRadius" Value="12"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+                  <Style Selector="ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#3E305C"/><Setter Property="BorderBrush" Value="#AB86E6"/><Setter Property="BorderThickness" Value="1"/></Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate><DataTemplate>
+                  <Grid ColumnDefinitions="66,*,Auto">
+                    <Image Width="54" Height="54" Source="{Binding Icon, Converter={x:Static local:ArtConverter.Instance}}"/>
+                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center" Margin="8,0">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="Bold"/>
+                      <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Minecraft" Classes="muted" FontSize="12"/><TextBlock Text="{Binding MinecraftVersion}" Classes="muted" FontSize="12"/></StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="0,0,8,0">
+                      <Image Source="{Binding Loader, Converter={x:Static local:ArtConverter.Instance}, ConverterParameter=loader}" Width="20" Height="20"/>
+                      <TextBlock Text="{Binding Loader}" Foreground="#DDC6FF" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate></ListBox.ItemTemplate>
               </ListBox>
-              <TextBlock Text="{Binding InstanceInfo}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
-              <Button Classes="primary" Content="{Binding [Text295], Source={x:Static local:UiText.Current}}" Command="{Binding Launch}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="17" Padding="18,16"/>
-              <TextBlock Text="{Binding [Text196], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
+              <TextBlock Text="{Binding InstanceInfo}" IsVisible="{Binding HasSelectedInstance}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+              <Button Classes="primary play" IsVisible="{Binding HasSelectedInstance}" Content="{Binding [Text295], Source={x:Static local:UiText.Current}}" Command="{Binding Launch}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="17" Padding="18,14"/>
+              <TextBlock Text="{Binding [Text196], Source={x:Static local:UiText.Current}}" IsVisible="{Binding HasSelectedInstance}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
             </StackPanel>
             <Border Grid.Column="1" Classes="card"><StackPanel Spacing="8">
               <TextBlock Text="{Binding [Text157], Source={x:Static local:UiText.Current}}" FontSize="19" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding [Text174], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="11"/>
               <TextBox Text="{Binding NewName}" Watermark="{Binding [Text142], Source={x:Static local:UiText.Current}}"/>
               <TextBlock Text="{Binding [Text029], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/>
-              <Grid ColumnDefinitions="*,75"><StackPanel Margin="0,0,10,0"><TextBlock Text="{Binding [Text091], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding NewLoader}"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding [Text104], Source={x:Static local:UiText.Current}}" Classes="label"/><TextBox Text="{Binding NewIcon}" MaxLength="4"/></StackPanel></Grid>
+              <Grid ColumnDefinitions="*,75"><StackPanel Margin="0,0,10,0"><TextBlock Text="{Binding [Text091], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding NewLoader}"><ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Spacing="10"><Image Width="23" Height="23" Source="{Binding ., Converter={x:Static local:ArtConverter.Instance}, ConverterParameter=loader}"/><TextBlock Text="{Binding .}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding [Text104], Source={x:Static local:UiText.Current}}" Classes="label"/><Button Command="{Binding PickNewIcon}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4" ToolTip.Tip="{Binding [ChooseIcon], Source={x:Static local:UiText.Current}}"><Image Width="32" Height="32" Source="{Binding NewIcon, Converter={x:Static local:ArtConverter.Instance}}"/></Button></StackPanel></Grid>
               <Expander Header="{Binding [Text081], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch"><StackPanel Spacing="8"><TextBox Text="{Binding LoaderVersion}" Watermark="{Binding [Text034], Source={x:Static local:UiText.Current}}" FontSize="11"/><TextBlock Text="{Binding [Text190], Source={x:Static local:UiText.Current}}" Classes="label"/><NumericUpDown Value="{Binding NewMemory}" Minimum="512" Maximum="65536" Increment="512" FormatString="0"/></StackPanel></Expander>
               <Button Content="{Binding [Text296], Source={x:Static local:UiText.Current}}" Command="{Binding CreateInstance}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,8,0,0"/>
             </StackPanel></Border>
           </Grid>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsShop}" Spacing="18">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding [Shop], Source={x:Static local:UiText.Current}}" Classes="title" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Background="#392336" CornerRadius="13" Padding="14,5">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Source="/Assets/Studio/ruby.png" Height="29" Width="29"/>
+                <TextBlock Text="{Binding ShopBalance}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Foreground="#FFADB9"/>
+                <TextBlock Text="{Binding [RubyDemo], Source={x:Static local:UiText.Current}}" Foreground="#E2BDCC" VerticalAlignment="Center" FontSize="12"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Border CornerRadius="18" ClipToBounds="True" Height="148">
+            <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#4B2868" Offset="0"/><GradientStop Color="#733856" Offset="0.65"/><GradientStop Color="#A35A4D" Offset="1"/></LinearGradientBrush></Border.Background>
+            <Grid ColumnDefinitions="*,160,168">
+              <StackPanel VerticalAlignment="Center" Spacing="6" Margin="26,0,8,0">
+                <TextBlock Text="{Binding [Badge], Source={x:Static local:UiText.Current}}" FontSize="11" Foreground="#FFD6AC" LetterSpacing="2" FontWeight="Bold"/>
+                <TextBlock Text="{Binding ShopProfile}" FontWeight="Bold" FontSize="23" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding [RubyStart], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" IsVisible="{Binding !Equipped}" FontSize="14"/>
+                <TextBlock Text="{Binding EquippedName}" IsVisible="{Binding Equipped}" FontSize="15"/>
+              </StackPanel>
+              <Image Grid.Column="1" Source="/Assets/Studio/packs/handful.png" Width="118" IsVisible="{Binding !Equipped}"/>
+              <Image Grid.Column="1" Source="{Binding EquippedPreview}" IsVisible="{Binding StaticEffect}" Height="118" Width="120"/>
+              <Image Grid.Column="1" Classes="star" Source="{Binding EquippedPreview}" IsVisible="{Binding StarEffect}" Height="106" Width="108"/>
+              <Image Grid.Column="2" Source="/Assets/Studio/lobby/daily@2x.png" Height="174" Margin="0,0,4,-26" VerticalAlignment="Bottom"/>
+            </Grid>
+          </Border>
+          <StackPanel Spacing="5">
+            <TextBlock Text="{Binding [ShopSub], Source={x:Static local:UiText.Current}}" FontWeight="Bold" FontSize="21"/>
+            <TextBlock Text="{Binding [ShopCaption], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="14" TextWrapping="Wrap"/>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Offers}" Margin="-6,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Border Classes="card" Padding="16,6,16,16" Margin="6,0">
+                <StackPanel Spacing="11">
+                  <Grid Height="135" ClipToBounds="True">
+                    <Ellipse Width="157" Height="36" Fill="#171320" VerticalAlignment="Bottom"/>
+                    <Image Source="{Binding Chest}" Height="124" Width="158" Margin="0,0,0,1" VerticalAlignment="Bottom"/>
+                  </Grid>
+                  <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                  <Border Background="#181422" CornerRadius="10" Padding="8,6">
+                    <Grid ColumnDefinitions="44,*"><Image Source="{Binding Preview}" Width="35" Height="38"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="5,0,0,0">
+                        <TextBlock Text="{Binding [ShopRead], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="11"/>
+                        <TextBlock Text="{Binding Description}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <Grid ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="4">
+                    <Image Source="/Assets/Studio/ruby.png" Width="25" Height="25"/>
+                    <TextBlock Text="{Binding Price}" FontWeight="Bold" FontSize="16" Foreground="#FFA6B8" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="{Binding Action}" Command="{Binding Buy}" Classes="primary" IsEnabled="{Binding Available}" Padding="19,9"/></Grid>
+                </StackPanel>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding ShopNotice}" Foreground="#FFCF96" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding [DemoNote], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsMods}" Spacing="22">
           <TextBlock Text="{Binding [Text133], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding InstanceInfo}" Classes="muted"/>
           <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
           <Grid ColumnDefinitions="*,*">
             <Border Classes="card" Margin="0,0,16,0"><StackPanel Spacing="12"><TextBlock Text="{Binding [Text284], Source={x:Static local:UiText.Current}}" FontSize="20"/><TextBlock Text="{Binding [Text007], Source={x:Static local:UiText.Current}}" Classes="muted" TextWrapping="Wrap" FontSize="12"/><Button Content="{Binding [Text179], Source={x:Static local:UiText.Current}}" Command="{Binding OpenMods}"/><ListBox Height="330" ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod}"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis"/></DataTemplate></ListBox.ItemTemplate></ListBox><WrapPanel><Button Content="{Binding [Text035], Source={x:Static local:UiText.Current}}" Command="{Binding ToggleMod}" Margin="0,0,8,8"/><Button Content="{Binding [Text276], Source={x:Static local:UiText.Current}}" Command="{Binding DeleteMod}"/></WrapPanel></StackPanel></Border>
-            <Border Grid.Column="1" Classes="card"><StackPanel Spacing="12"><TextBlock Text="{Binding [Text115], Source={x:Static local:UiText.Current}}" FontSize="20"/><TextBox Text="{Binding SearchQuery}" Watermark="Sodium, Iris, JourneyMap…"/><Grid ColumnDefinitions="*,Auto"><ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" Margin="0,0,8,0"/><Button Grid.Column="1" Content="{Binding [Text208], Source={x:Static local:UiText.Current}}" Command="{Binding SearchMods}"/></Grid><ListBox Height="265" ItemsSource="{Binding SearchResults}" SelectedItem="{Binding SelectedResult}"><ListBox.ItemTemplate><DataTemplate><StackPanel Margin="4,8" Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Source}" Foreground="#A8BAB2" FontSize="10"/><TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="40" FontSize="11" Classes="muted"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox><Button Content="{Binding [Text293], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding InstallMod}" HorizontalAlignment="Stretch"/></StackPanel></Border>
+            <Border Grid.Column="1" Classes="card"><StackPanel Spacing="12"><TextBlock Text="{Binding [Text115], Source={x:Static local:UiText.Current}}" FontSize="20"/><TextBox Text="{Binding SearchQuery}" Watermark="Sodium, Iris, JourneyMap…"/><Grid ColumnDefinitions="*,Auto"><ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" Margin="0,0,8,0"/><Button Grid.Column="1" Content="{Binding [Text208], Source={x:Static local:UiText.Current}}" Command="{Binding SearchMods}"/></Grid><ListBox Height="265" ItemsSource="{Binding SearchResults}" SelectedItem="{Binding SelectedResult}"><ListBox.ItemTemplate><DataTemplate><StackPanel Margin="4,8" Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Source}" Foreground="#C4A7E8" FontSize="10"/><TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="40" FontSize="11" Classes="muted"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox><Button Content="{Binding [Text293], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding InstallMod}" HorizontalAlignment="Stretch"/></StackPanel></Border>
           </Grid>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsServers}" Spacing="16">
           <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding [Text243], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Grid.Column="1" Text="{Binding ServerState}" Classes="muted" VerticalAlignment="Center"/></Grid>
           <Grid ColumnDefinitions="250,*">
             <StackPanel Margin="0,0,16,0" Spacing="12">
-              <ListBox ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}" Height="175"><ListBox.ItemTemplate><DataTemplate><StackPanel Margin="5,9" Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{Binding Version}" Classes="muted" FontSize="11"/><TextBlock Text="{Binding Kind}" Classes="muted" FontSize="11"/></StackPanel></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
+              <ListBox ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}" Height="175"><ListBox.ItemTemplate><DataTemplate><Grid ColumnDefinitions="51,*"><Image Width="43" Height="43" Source="{Binding Icon, Converter={x:Static local:ArtConverter.Instance}}"/><Border Grid.Column="1"><StackPanel Margin="5,9" Spacing="5"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" Spacing="10"><TextBlock Text="{Binding Version}" Classes="muted" FontSize="11"/><TextBlock Text="{Binding Kind}" Classes="muted" FontSize="11"/></StackPanel></StackPanel></Border></Grid></DataTemplate></ListBox.ItemTemplate></ListBox>
+              <Button IsVisible="{Binding HasSelectedServer}" Content="{Binding [EditIcon], Source={x:Static local:UiText.Current}}" Command="{Binding EditServerIcon}" HorizontalAlignment="Stretch"/>
               <Grid ColumnDefinitions="*,*"><Button Content="{Binding [Text097], Source={x:Static local:UiText.Current}}" Command="{Binding StartServer}" Classes="primary" Margin="0,0,6,0" Padding="10,10"/><Button Grid.Column="1" Content="{Binding [Text172], Source={x:Static local:UiText.Current}}" Command="{Binding StopServer}" Padding="10,10"/></Grid>
               <Button Content="{Binding [Text181], Source={x:Static local:UiText.Current}}" Command="{Binding OpenServerFolder}" HorizontalAlignment="Stretch"/>
               <TextBlock Text="{Binding InviteHint}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
               <Button Content="{Binding [Text217], Source={x:Static local:UiText.Current}}" Command="{Binding ShareServer}" HorizontalAlignment="Stretch"/>
-              <TextBlock Text="{Binding SocialStatus}" FontSize="11" TextWrapping="Wrap" Foreground="#A8BAB2"/>
+              <TextBlock Text="{Binding SocialStatus}" FontSize="11" TextWrapping="Wrap" Foreground="#C4A7E8"/>
               <TextBlock Text="{Binding [Text117], Source={x:Static local:UiText.Current}}" Classes="muted"/>
               <ComboBox ItemsSource="{Binding Instances}" SelectedItem="{Binding SelectedInstance}"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
               <Button Content="{Binding [Text094], Source={x:Static local:UiText.Current}}" Command="{Binding StopSharing}" HorizontalAlignment="Stretch"/>
               <Button Content="{Binding [Text280], Source={x:Static local:UiText.Current}}" Command="{Binding DeleteServer}" HorizontalAlignment="Stretch"/>
               <Button Content="{Binding [Text184], Source={x:Static local:UiText.Current}}" Command="{Binding RestoreDeletedServer}" IsVisible="{Binding CanRestoreServer}" HorizontalAlignment="Stretch"/>
               <Button Content="{Binding [Text024], Source={x:Static local:UiText.Current}}" Command="{Binding OpenDeletedServers}" FontSize="11" HorizontalAlignment="Stretch"/>
-              <Expander Header="{Binding [Text265], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch"><StackPanel Spacing="9"><TextBox Text="{Binding ServerName}" Watermark="{Binding [Text141], Source={x:Static local:UiText.Current}}"/><TextBlock Text="{Binding [Text288], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding ServerKinds}" SelectedItem="{Binding NewServerKind}"/><TextBlock Text="{Binding CoreHint}" TextWrapping="Wrap" Classes="muted" FontSize="11"/><TextBlock Text="{Binding CreateInviteHint}" Classes="muted" FontSize="12" TextWrapping="Wrap"/><TextBlock Text="{Binding [Text033], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/><TextBlock Text="{Binding [Text214], Source={x:Static local:UiText.Current}}" Classes="label"/><NumericUpDown Value="{Binding ServerPort}" Minimum="1024" Maximum="65535" FormatString="0"/><CheckBox IsChecked="{Binding AcceptedEula}" Content="{Binding [Text221], Source={x:Static local:UiText.Current}}" FontSize="12"/><Button Content="{Binding [Text247], Source={x:Static local:UiText.Current}}" Command="{Binding CreateServer}" Classes="primary"/></StackPanel></Expander>
+              <Expander Header="{Binding [Text265], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch"><StackPanel Spacing="9"><TextBox Text="{Binding ServerName}" Watermark="{Binding [Text141], Source={x:Static local:UiText.Current}}"/><TextBlock Text="{Binding [Text288], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding ServerKinds}" SelectedItem="{Binding NewServerKind}"><ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Spacing="10"><Image Width="23" Height="23" Source="{Binding ., Converter={x:Static local:ArtConverter.Instance}, ConverterParameter=loader}"/><TextBlock Text="{Binding .}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox><TextBlock Classes="label" Text="{Binding [NewServerPic], Source={x:Static local:UiText.Current}}"/><Button Command="{Binding PickServerIcon}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4" ToolTip.Tip="{Binding [ChooseIcon], Source={x:Static local:UiText.Current}}"><Image Width="32" Height="32" Source="{Binding NewServerIcon, Converter={x:Static local:ArtConverter.Instance}}"/></Button><TextBlock Text="{Binding CoreHint}" TextWrapping="Wrap" Classes="muted" FontSize="11"/><TextBlock Text="{Binding CreateInviteHint}" Classes="muted" FontSize="12" TextWrapping="Wrap"/><TextBlock Text="{Binding [Text033], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/><TextBlock Text="{Binding [Text214], Source={x:Static local:UiText.Current}}" Classes="label"/><NumericUpDown Value="{Binding ServerPort}" Minimum="1024" Maximum="65535" FormatString="0"/><CheckBox IsChecked="{Binding AcceptedEula}" Content="{Binding [Text221], Source={x:Static local:UiText.Current}}" FontSize="12"/><Button Content="{Binding [Text247], Source={x:Static local:UiText.Current}}" Command="{Binding CreateServer}" Classes="primary"/></StackPanel></Expander>
             </StackPanel>
             <Border Grid.Column="1" Classes="card"><StackPanel Spacing="12">
               <TextBlock Text="{Binding SelectedServer.Name}" FontSize="21" FontWeight="SemiBold"/>
@@ -133,7 +224,7 @@
             <Button Command="{Binding Navigate}" CommandParameter="5" Classes="primary" Content="Войти или создать аккаунт"/>
           </StackPanel></Border>
           <StackPanel Spacing="12" IsVisible="{Binding SignedIn}">
-          <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{Binding VoiceStatus}" Foreground="#A8BAB2"/><WrapPanel><Button Content="{Binding [Text207], Source={x:Static local:UiText.Current}}" IsVisible="{Binding !HasCall}" Command="{Binding CallFriend}" Margin="0,0,8,0"/><Button Content="{Binding [Text223], Source={x:Static local:UiText.Current}}" IsVisible="{Binding Incoming}" Command="{Binding AcceptCall}" Margin="0,0,8,0"/><Button Content="{Binding [Text092], Source={x:Static local:UiText.Current}}" IsVisible="{Binding HasCall}" Command="{Binding EndCall}" Margin="0,0,16,0"/><CheckBox Content="{Binding [Text131], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Muted}" Margin="0,0,12,0"/><CheckBox Content="{Binding [Text102], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Deafened}"/></WrapPanel><Grid ColumnDefinitions="Auto,*"><TextBlock Text="{Binding [Text068], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center" Classes="muted"/><Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="1" Margin="20,0"/></Grid></StackPanel></Border>
+          <Border Classes="card"><StackPanel Spacing="10"><TextBlock Text="{Binding VoiceStatus}" Foreground="#C4A7E8"/><WrapPanel><Button Content="{Binding [Text207], Source={x:Static local:UiText.Current}}" IsVisible="{Binding !HasCall}" Command="{Binding CallFriend}" Margin="0,0,8,0"/><Button Content="{Binding [Text223], Source={x:Static local:UiText.Current}}" IsVisible="{Binding Incoming}" Command="{Binding AcceptCall}" Margin="0,0,8,0"/><Button Content="{Binding [Text092], Source={x:Static local:UiText.Current}}" IsVisible="{Binding HasCall}" Command="{Binding EndCall}" Margin="0,0,16,0"/><CheckBox Content="{Binding [Text131], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Muted}" Margin="0,0,12,0"/><CheckBox Content="{Binding [Text102], Source={x:Static local:UiText.Current}}" IsChecked="{Binding Deafened}"/></WrapPanel><Grid ColumnDefinitions="Auto,*"><TextBlock Text="{Binding [Text068], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center" Classes="muted"/><Slider Grid.Column="1" Value="{Binding Volume}" Minimum="0" Maximum="1" Margin="20,0"/></Grid></StackPanel></Border>
           <Expander Header="История звонков" IsVisible="{Binding HasHistory}" HorizontalAlignment="Stretch">
             <ScrollViewer MaxHeight="240"><ItemsControl ItemsSource="{Binding CallHistory}">
               <ItemsControl.ItemTemplate><DataTemplate>
@@ -156,12 +247,12 @@
               <TextBlock Text="{Binding FriendSearchStatus}" Classes="muted" TextWrapping="Wrap" FontSize="11"/>
               <ListBox ItemsSource="{Binding FriendSearchResults}" SelectedItem="{Binding SelectedSearchUser}" MaxHeight="140" IsVisible="{Binding HasFriendSearchResults}"><ListBox.ItemTemplate><DataTemplate><StackPanel Spacing="3"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Id}" FontSize="9" Classes="muted"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
               <Button Content="Отправить заявку" Classes="primary" Command="{Binding AddFriend}" FontSize="12"/>
-              <ListBox ItemsSource="{Binding Friends}" SelectedItem="{Binding SelectedFriend}" Height="175"><ListBox.ItemTemplate><DataTemplate><StackPanel Spacing="4"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Status}" FontSize="10" Foreground="#A8BAB2" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
+              <ListBox ItemsSource="{Binding Friends}" SelectedItem="{Binding SelectedFriend}" Height="175"><ListBox.ItemTemplate><DataTemplate><StackPanel Spacing="4"><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Status}" FontSize="10" Foreground="#C4A7E8" TextWrapping="Wrap"/></StackPanel></DataTemplate></ListBox.ItemTemplate></ListBox>
               <WrapPanel><Button Content="{Binding [Text222], Source={x:Static local:UiText.Current}}" Command="{Binding AcceptFriend}" Padding="10,8" Margin="0,0,6,6"/><Button Content="{Binding [Text277], Source={x:Static local:UiText.Current}}" Command="{Binding RemoveFriend}" Padding="10,8" FontSize="11"/></WrapPanel>
               <Button Content="{Binding [Text294], Source={x:Static local:UiText.Current}}" Command="{Binding JoinFriend}" Classes="primary" FontSize="12"/>
               <Button Content="{Binding [Text162], Source={x:Static local:UiText.Current}}" Command="{Binding RefreshFriends}" FontSize="11"/>
             </StackPanel></Border>
-            <Border Grid.Column="1" Classes="card"><StackPanel Spacing="10"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding ChatTitle}" TextTrimming="CharacterEllipsis" FontSize="20"/><Button Grid.Column="1" Content="{Binding [Text069], Source={x:Static local:UiText.Current}}" Command="{Binding CreateGroup}" FontSize="11"/></Grid><Grid ColumnDefinitions="Auto,*"><CheckBox Content="{Binding [Text027], Source={x:Static local:UiText.Current}}" IsChecked="{Binding SendToGroup}" Margin="0,0,8,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" FontSize="11"/></Grid><TextBox Text="{Binding Chat}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="235" ScrollViewer.VerticalScrollBarVisibility="Auto"/><TextBox Text="{Binding MessageText}" Watermark="{Binding [Text267], Source={x:Static local:UiText.Current}}" MaxLength="4000"/><Button Content="{Binding [Text186], Source={x:Static local:UiText.Current}}" Command="{Binding SendMessage}" HorizontalAlignment="Right"/></StackPanel></Border>
+            <Border Grid.Column="1" Classes="card"><StackPanel Spacing="10"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding ChatTitle}" TextTrimming="CharacterEllipsis" FontSize="20"/><Button Grid.Column="1" Content="{Binding [Text069], Source={x:Static local:UiText.Current}}" Command="{Binding CreateGroup}" FontSize="11"/></Grid><Grid ColumnDefinitions="Auto,*"><CheckBox Content="{Binding [Text027], Source={x:Static local:UiText.Current}}" IsChecked="{Binding SendToGroup}" Margin="0,0,8,0"/><ComboBox Grid.Column="1" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" FontSize="11"/></Grid><Border Background="#181421" CornerRadius="10"><local:IllustratedChat Transcript="{Binding Chat}" Height="235"/></Border><Grid ColumnDefinitions="*,Auto"><Border><TextBox Text="{Binding MessageText}" Watermark="{Binding [Text267], Source={x:Static local:UiText.Current}}" MaxLength="4000"/></Border><Button Grid.Column="1" Command="{Binding PickEmoji}" ToolTip.Tip="{Binding [Emoji], Source={x:Static local:UiText.Current}}" Padding="7,4" Margin="6,0,0,0"><Image Source="/Assets/Studio/emoji/01.webp" Width="30" Height="30"/></Button></Grid><Button Content="{Binding [Text186], Source={x:Static local:UiText.Current}}" Command="{Binding SendMessage}" HorizontalAlignment="Right"/></StackPanel></Border>
           </Grid>
           </StackPanel>
         </StackPanel>
@@ -203,7 +294,7 @@
           <Border Classes="card"><StackPanel Spacing="8"><TextBlock Text="MICROSOFT CLIENT ID" Classes="label"/><TextBox Text="{Binding MicrosoftClientId}" Watermark="{Binding [Text003], Source={x:Static local:UiText.Current}}"/><TextBlock Text="{Binding [Text159], Source={x:Static local:UiText.Current}}" Classes="muted" FontSize="12" TextWrapping="Wrap"/><Button Content="{Binding [Text114], Source={x:Static local:UiText.Current}}" Command="{Binding MicrosoftSetupHelp}" Margin="0,8,0,8"/><TextBlock Text="CURSEFORGE API KEY" Classes="label"/><TextBox Text="{Binding CurseForgeKey}" PasswordChar="●" Watermark="{Binding [Text118], Source={x:Static local:UiText.Current}}"/><TextBlock Text="{Binding [Text231], Source={x:Static local:UiText.Current}}" Classes="label"/><TextBox Text="{Binding SocialUrl}" Watermark="https://starlight.example.com"/><WrapPanel><Button Content="{Binding [Text216], Source={x:Static local:UiText.Current}}" Command="{Binding LinkService}" Classes="primary" Margin="0,8,8,8"/><Button Content="{Binding [Text177], Source={x:Static local:UiText.Current}}" Command="{Binding OpenService}" Margin="0,8,0,8"/></WrapPanel><TextBlock Text="{Binding ServiceStatus}" TextWrapping="Wrap" Classes="muted"/><WrapPanel><Button Content="{Binding [Text098], Source={x:Static local:UiText.Current}}" Command="{Binding StartLocalService}" Margin="0,8,8,8"/><Button Content="{Binding [Text173], Source={x:Static local:UiText.Current}}" Command="{Binding StopLocalService}" Margin="0,8,8,8"/><Button Content="{Binding [Text193], Source={x:Static local:UiText.Current}}" Command="{Binding OpenServiceFolder}" Margin="0,8,0,8"/></WrapPanel><TextBlock Text="{Binding [Text128], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" Classes="muted" FontSize="12"/><TextBlock Text="{Binding [Text015], Source={x:Static local:UiText.Current}}" Classes="label"/><NumericUpDown Value="{Binding NatPort}" Minimum="1024" Maximum="65535" FormatString="0"/><TextBlock Text="{Binding [Text113], Source={x:Static local:UiText.Current}}" Classes="label"/><TextBox Text="{Binding Contact}" Watermark="{Binding [Text018], Source={x:Static local:UiText.Current}}"/><Button Content="{Binding [Text272], Source={x:Static local:UiText.Current}}" Command="{Binding SaveSettings}" Classes="primary" Margin="0,12,0,0"/></StackPanel></Border>
           <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="{Binding [Text285], Source={x:Static local:UiText.Current}}" FontSize="20"/><TextBlock Text="{Binding RootPath}" Classes="muted" TextWrapping="Wrap"/><WrapPanel><Button Content="{Binding [Text182], Source={x:Static local:UiText.Current}}" Command="{Binding OpenData}" Margin="0,0,12,0"/><Button Content="{Binding [Text160], Source={x:Static local:UiText.Current}}" Command="{Binding RefreshVersions}"/></WrapPanel></StackPanel></Border>
         </StackPanel>
-        <StackPanel IsVisible="{Binding IsLogs}" Spacing="20"><TextBlock Text="{Binding [Text121], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding [Text009], Source={x:Static local:UiText.Current}}" Classes="muted"/><TextBox Text="{Binding Logs}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Height="560" FontFamily="Cascadia Mono,Consolas,monospace" FontSize="12" Background="#17191D" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"/></StackPanel>
+        <StackPanel IsVisible="{Binding IsLogs}" Spacing="20"><TextBlock Text="{Binding [Text121], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding [Text009], Source={x:Static local:UiText.Current}}" Classes="muted"/><TextBox Text="{Binding Logs}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Height="560" FontFamily="Cascadia Mono,Consolas,monospace" FontSize="12" Background="#100E19" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"/></StackPanel>
 
         <StackPanel IsVisible="{Binding IsCatalog}" Spacing="16">
           <TextBlock Text="{Binding [Text076], Source={x:Static local:UiText.Current}}" Classes="title"/>
@@ -218,7 +309,7 @@
               </Grid>
               <TextBlock Text="{Binding [Text011], Source={x:Static local:UiText.Current}}" Classes="muted" TextWrapping="Wrap" FontSize="12"/>
             </StackPanel></TabItem>
-            <TabItem Header="{Binding [Text287], Source={x:Static local:UiText.Current}}"><StackPanel Spacing="12" MaxWidth="480" HorizontalAlignment="Left" Margin="0,16"><TextBox Text="{Binding NewName}" Watermark="{Binding [Text141], Source={x:Static local:UiText.Current}}"/><TextBlock Text="Minecraft" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/><TextBlock Text="{Binding [Text093], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding NewLoader}"/><TextBox Text="{Binding LoaderVersion}" Watermark="{Binding [Text034], Source={x:Static local:UiText.Current}}"/><NumericUpDown Value="{Binding NewMemory}" Minimum="512" Maximum="65536" Increment="512" FormatString="0"/><Button Content="{Binding [Text264], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding CreateInstance}"/></StackPanel></TabItem>
+            <TabItem Header="{Binding [Text287], Source={x:Static local:UiText.Current}}"><StackPanel Spacing="12" MaxWidth="480" HorizontalAlignment="Left" Margin="0,16"><TextBox Text="{Binding NewName}" Watermark="{Binding [Text141], Source={x:Static local:UiText.Current}}"/><TextBlock Text="Minecraft" Classes="label"/><ComboBox ItemsSource="{Binding Versions}" SelectedItem="{Binding NewVersion}"/><TextBlock Text="{Binding [Text093], Source={x:Static local:UiText.Current}}" Classes="label"/><ComboBox ItemsSource="{Binding Loaders}" SelectedItem="{Binding NewLoader}"><ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Spacing="10"><Image Width="23" Height="23" Source="{Binding ., Converter={x:Static local:ArtConverter.Instance}, ConverterParameter=loader}"/><TextBlock Text="{Binding .}" VerticalAlignment="Center"/></StackPanel></DataTemplate></ComboBox.ItemTemplate></ComboBox><Button Command="{Binding PickNewIcon}" HorizontalAlignment="Stretch"><StackPanel Orientation="Horizontal" Spacing="10"><Image Width="30" Height="30" Source="{Binding NewIcon, Converter={x:Static local:ArtConverter.Instance}}"/><TextBlock Text="{Binding [ChooseIcon], Source={x:Static local:UiText.Current}}" VerticalAlignment="Center"/></StackPanel></Button><TextBox Text="{Binding LoaderVersion}" Watermark="{Binding [Text034], Source={x:Static local:UiText.Current}}"/><NumericUpDown Value="{Binding NewMemory}" Minimum="512" Maximum="65536" Increment="512" FormatString="0"/><Button Content="{Binding [Text264], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding CreateInstance}"/></StackPanel></TabItem>
             <TabItem Header="{Binding [Text109], Source={x:Static local:UiText.Current}}"><StackPanel Spacing="16" MaxWidth="570" HorizontalAlignment="Left" Margin="0,20"><TextBlock Text="{Binding [Text010], Source={x:Static local:UiText.Current}}" FontSize="20"/><TextBlock Text="{Binding [Text026], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" Classes="muted"/><TextBox Text="{Binding PackName}" Watermark="{Binding [Text144], Source={x:Static local:UiText.Current}}"/><Button Content="{Binding [Text061], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding ImportPack}"/></StackPanel></TabItem>
           </TabControl>
         </StackPanel>
@@ -229,13 +320,13 @@
         </StackPanel>
       </Grid>
     </ScrollViewer>
-    <Border Grid.Column="1" Grid.Row="1" Background="#17191D" BorderBrush="#33363C" BorderThickness="0,1,0,0" Padding="30,14">
+    <Border Grid.Column="1" Grid.Row="1" Background="#100E19" BorderBrush="#30283F" BorderThickness="0,1,0,0" Padding="30,14">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="*,5">
         <TextBlock Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,14,6"/>
         <TextBlock Grid.Column="1" IsVisible="{Binding Busy}" Text="{Binding JobCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,6"/>
         <ComboBox Grid.Column="2" IsVisible="{Binding Busy}" Width="192" ItemsSource="{Binding Jobs}" SelectedItem="{Binding SelectedJob}" FontSize="12" Margin="0,0,8,6"/>
         <Button Grid.Column="3" Content="{Binding [Text183], Source={x:Static local:UiText.Current}}" Command="{Binding Cancel}" IsVisible="{Binding Busy}" Padding="14,6" Margin="0,0,0,6"/>
-        <ProgressBar Grid.Row="1" Grid.ColumnSpan="4" Value="{Binding Progress}" Minimum="0" Maximum="100" Height="3" Foreground="#A8BAB2" Background="#33363C"/>
+        <ProgressBar Grid.Row="1" Grid.ColumnSpan="4" Value="{Binding Progress}" Minimum="0" Maximum="100" Height="3" Foreground="#C4A7E8" Background="#30283F"/>
       </Grid>
     </Border>
     <Border Grid.Column="1" Grid.Row="1" IsVisible="{Binding Incoming}" Background="#203C34" Padding="24,12">

@@ -1,17 +1,28 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Starlight.Desktop.App" RequestedThemeVariant="Dark">
   <Application.Styles>
-    <FluentTheme><FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#80A891"/></FluentTheme.Palettes></FluentTheme>
-    <Style Selector="Window"><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="Foreground" Value="#E5E7EB"/><Setter Property="Background" Value="#1C1E22"/></Style>
-    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#A0A6AF"/></Style>
-    <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-    <Style Selector="TextBlock.label"><Setter Property="Foreground" Value="#B6BDC5"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,8,0,5"/></Style>
-    <Style Selector="Border.card"><Setter Property="Background" Value="#22252A"/><Setter Property="BorderBrush" Value="#373B42"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="5"/><Setter Property="Padding" Value="18"/></Style>
-    <Style Selector="Button"><Setter Property="CornerRadius" Value="4"/><Setter Property="Padding" Value="16,11"/><Setter Property="Cursor" Value="Hand"/></Style>
-    <Style Selector="Button.primary"><Setter Property="Background" Value="#496C5C"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-    <Style Selector="Button.nav"><Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Margin" Value="0,1"/><Setter Property="Padding" Value="14,8"/></Style>
-    <Style Selector="Button.nav.active"><Setter Property="Background" Value="#303A35"/><Setter Property="Foreground" Value="#D4E5DB"/></Style>
-    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="4"/><Setter Property="MinHeight" Value="40"/></Style>
+    <FluentTheme><FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#C5A1FF"/></FluentTheme.Palettes></FluentTheme>
+    <Style Selector="Window"><Setter Property="FontFamily" Value="avares://Starlight/Assets/Studio/fonts#Geist, Segoe UI"/><Setter Property="Foreground" Value="#F5F0FF"/><Setter Property="Background" Value="#15121F"/></Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#BBB3CB"/></Style>
+    <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="28"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.label"><Setter Property="Foreground" Value="#CBC3DA"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,8,0,5"/></Style>
+    <Style Selector="Border.card"><Setter Property="Background" Value="#211D2E"/><Setter Property="BorderBrush" Value="#393348"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="14"/><Setter Property="Padding" Value="18"/></Style>
+    <Style Selector="Button"><Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="16,11"/><Setter Property="Cursor" Value="Hand"/></Style>
+    <Style Selector="Button.nav"><Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Margin" Value="0,1"/><Setter Property="Padding" Value="10,8"/></Style>
+    <Style Selector="Button.nav.active"><Setter Property="Background" Value="#403057"/><Setter Property="Foreground" Value="#F9E9FF"/></Style>
+    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="9"/><Setter Property="MinHeight" Value="40"/></Style>
     <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="40"/></Style>
-    <Style Selector="ListBox"><Setter Property="Background" Value="#1B1E22"/></Style>
+    <Style Selector="ListBox"><Setter Property="Background" Value="#191624"/></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="#C9A2FF"/><Setter Property="Foreground" Value="#22152F"/><Setter Property="FontWeight" Value="Bold"/></Style>
+    <Style Selector="Button.play"><Setter Property="Background" Value="#FFBD74"/><Setter Property="Foreground" Value="#271B2D"/></Style>
+    <Style Selector="Button.nav"><Setter Property="FontSize" Value="14"/><Setter Property="MinHeight" Value="37"/></Style>
+    <Style Selector="TextBlock.pixel"><Setter Property="FontFamily" Value="avares://Starlight/Assets/Studio/fonts#Monocraft, Segoe UI"/></Style>
+    <Style Selector="Image.star">
+      <Style.Animations>
+        <Animation Duration="0:0:2.5" IterationCount="INFINITE" PlaybackDirection="Alternate">
+          <KeyFrame Cue="0%"><Setter Property="TranslateTransform.Y" Value="4"/><Setter Property="RotateTransform.Angle" Value="-9"/></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="TranslateTransform.Y" Value="-4"/><Setter Property="RotateTransform.Angle" Value="9"/></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
   </Application.Styles>
 </Application>

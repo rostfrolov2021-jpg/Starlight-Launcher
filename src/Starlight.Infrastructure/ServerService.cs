@@ -12,11 +12,11 @@ public sealed class ServerService(PathService paths, Downloads downloads, GameSe
             if (await JsonStore.ReadAsync<LocalServer>(Path.Combine(directory, "server.json"), ct) is { } server) result.Add(server);
         return result;
     }
-    public async Task<LocalServer> CreateAsync(string name, string version, ServerKind kind, bool acceptedEula, int port, IProgress<TransferProgress> progress, CancellationToken ct)
+    public async Task<LocalServer> CreateAsync(string name, string version, ServerKind kind, bool acceptedEula, int port, IProgress<TransferProgress> progress, CancellationToken ct, string icon = "command-block")
     {
         if (!acceptedEula) throw new InvalidOperationException("Перед созданием сервера примите Minecraft EULA.");
         if (string.IsNullOrWhiteSpace(name) || name.Length > 80 || port is < 1024 or > 65535) throw new ArgumentException("Проверьте имя и порт сервера (1024–65535).");
-        var server = new LocalServer(Guid.NewGuid(), name.Trim(), kind == ServerKind.Nukkit ? "Bedrock" : version, kind, port);
+        var server = new LocalServer(Guid.NewGuid(), name.Trim(), kind == ServerKind.Nukkit ? "Bedrock" : version, kind, port, Icon: icon);
         var root = paths.Server(server.Id); Directory.CreateDirectory(root); Directory.CreateDirectory(Path.Combine(root, "world"));
         string url; string? hash; string algorithm = "SHA1";
         if (kind == ServerKind.Vanilla)

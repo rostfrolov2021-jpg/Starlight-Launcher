@@ -19,6 +19,10 @@ static class FriendAndArchiveTests
         var paths = new PathService(Path.Combine(root, "server-archive"));
         var archive = new ServerArchive(paths);
         var server = new LocalServer(Guid.NewGuid(), "Precious world", "1.21.1", ServerKind.Paper);
+        var serverFile = Path.Combine(paths.Server(server.Id), "server.json");
+        await JsonStore.WriteAsync(serverFile, new { server.Id, server.Name, server.Version, server.Kind, server.Port, server.MemoryMb });
+        Check(await JsonStore.ReadAsync<LocalServer>(serverFile) == server, "older server metadata loads with the default icon");
+        server = server with { Icon = "lantern" };
         var other = server with { Id = Guid.NewGuid(), Name = "Keep me" };
         await JsonStore.WriteAsync(Path.Combine(paths.Server(server.Id), "server.json"), server);
         await JsonStore.WriteAsync(Path.Combine(paths.Server(other.Id), "server.json"), other);
@@ -27,7 +31,7 @@ static class FriendAndArchiveTests
         var deleted = await archive.ArchiveAsync(server, default);
         Check(!Directory.Exists(paths.Server(server.Id)) && Directory.Exists(paths.Server(other.Id)), "delete removes only selected server from active storage");
         Check((await File.ReadAllBytesAsync(Path.Combine(deleted, "world", "level.dat"))).SequenceEqual(new byte[] { 0, 7, 23, 255 }), "delete preserves world bytes in archive");
-        Check(await archive.RestoreAsync(deleted, default) == server && File.Exists(world), "undo restores original server identity and world");
+        Check(await archive.RestoreAsync(deleted, default) == server && File.Exists(world), "undo restores original server identity, icon and world");
         deleted = await archive.ArchiveAsync(server, default);
         Directory.CreateDirectory(paths.Server(server.Id));
         await Reject<IOException>(() => archive.RestoreAsync(deleted, default), "restore refuses to replace an existing server directory");

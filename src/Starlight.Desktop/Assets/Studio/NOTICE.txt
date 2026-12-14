@@ -1,0 +1,13 @@
+Starlight • Desktop artwork
+
+Instance icons in build-icons (except grass.png) come from Modrinth App.
+See build-icons/NOTICE and build-icons/GPL-3.0.txt. The individual icon files
+are available in the Starlight-Launcher repository, src/Starlight.Desktop/Assets/Studio.
+
+Geist, Unbounded and Monocraft use the SIL Open Font License, version 1.1.
+See fonts/OFL.txt. Desktop editions converted from the supplied WOFF2 files.
+
+Eltaller47 emoji pack https://t.me/addemoji/eltaller47
+The emoji manifest preserves the original pack metadata.
+
+Season, lobby, currency, chest and loader artwork supplied by the project owner.

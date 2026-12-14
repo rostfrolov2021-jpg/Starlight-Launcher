@@ -31,7 +31,7 @@ public sealed record ModDependency(string ProjectId, string? VersionId = null);
 public sealed record ModFile(string ProjectId, string VersionId, string FileName, string Url,
     string Hash, string HashAlgorithm, IReadOnlyList<ModDependency> Dependencies);
 public sealed record TransferProgress(string Message, double Percent);
-public sealed record LocalServer(Guid Id, string Name, string Version, ServerKind Kind, int Port = 25565, int MemoryMb = 2048);
+public sealed record LocalServer(Guid Id, string Name, string Version, ServerKind Kind, int Port = 25565, int MemoryMb = 2048, string Icon = "command-block");
 public sealed record ServerOptions(bool OnlineMode = true, bool NetworkAccess = false, bool WhiteList = false, int MaxPlayers = 20, string Motd = "Starlight server");
 public sealed record ServerLaunch(int JavaMajor, string[] Arguments, string Source, string Build);
 public sealed record SocialLogin(string Name, string Password);
