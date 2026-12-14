@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -24,6 +25,18 @@ jobs:
         with:
           path: website
           name: github-pages-${{ github.run_attempt }}
+      - name: Wait for GitHub to index the site archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: github-pages-${{ github.run_attempt }}
+        run: |
+          for delay in 2 4 8 16 30 45; do
+            sleep "$delay"
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARCHIVE" --jq '.total_count') || continue
+            if [ "$count" = 1 ]; then exit 0; fi
+          done
+          exit 1
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
