@@ -48,6 +48,7 @@ app.Use(async (context, next) => {
 });
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "Starlight" }));
 app.MapClientApi();
+app.MapWallet();
 app.MapPost("/auth/register", async (SocialLogin login, SocialStore store) => {
     try { return Results.Ok(await store.RegisterAsync(login)); }
     catch (ArgumentException e) { return Results.BadRequest(new { error = e.Message }); }
@@ -84,9 +85,9 @@ app.Run();
 
 namespace Starlight.Server
 {
-    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null);
+    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null);
     public sealed record DeviceHash(string Hash, DateTimeOffset Expires);
-    public sealed class SocialStore
+    public sealed partial class SocialStore
     {
         private readonly AccountStorage storage;
         private readonly SemaphoreSlim gate = new(1);

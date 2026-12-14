@@ -50,7 +50,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public ServerKind[] ServerKinds { get; } = Enum.GetValues<ServerKind>();
     public string[] Sources => [UiText.T("Все"), "Modrinth", "CurseForge"];
     private int page;
-    public int Page { get => page; set { this.RaiseAndSetIfChanged(ref page, value); this.RaisePropertyChanged(nameof(IsLibrary)); this.RaisePropertyChanged(nameof(IsMods)); this.RaisePropertyChanged(nameof(IsServers)); this.RaisePropertyChanged(nameof(IsSocial)); this.RaisePropertyChanged(nameof(IsAccounts)); this.RaisePropertyChanged(nameof(IsSettings)); this.RaisePropertyChanged(nameof(IsLogs)); this.RaisePropertyChanged(nameof(IsCatalog)); this.RaisePropertyChanged(nameof(IsUpdates)); this.RaisePropertyChanged(nameof(IsShop)); } }
+    public int Page { get => page; set { this.RaiseAndSetIfChanged(ref page, value); this.RaisePropertyChanged(nameof(IsLibrary)); this.RaisePropertyChanged(nameof(IsMods)); this.RaisePropertyChanged(nameof(IsServers)); this.RaisePropertyChanged(nameof(IsSocial)); this.RaisePropertyChanged(nameof(IsAccounts)); this.RaisePropertyChanged(nameof(IsSettings)); this.RaisePropertyChanged(nameof(IsLogs)); this.RaisePropertyChanged(nameof(IsCatalog)); this.RaisePropertyChanged(nameof(IsUpdates)); this.RaisePropertyChanged(nameof(IsShop)); if (IsShop) _ = RefreshWalletAsync(); } }
     public bool IsLibrary => Page == 0; public bool IsMods => Page == 1; public bool IsServers => Page == 2; public bool IsSocial => Page == 3; public bool IsAccounts => Page == 4; public bool IsSettings => Page == 5; public bool IsLogs => Page == 6;
     private string status = UiText.T("Добро пожаловать в Starlight");
     public string Status { get => UiText.T(status); set => this.RaiseAndSetIfChanged(ref status, value); }
@@ -151,7 +151,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.1");
         var downloads = new Downloads(http); instances = new(paths); var java = new JavaService(paths, downloads);
         game = new(paths, downloads, java, instances); servers = new(paths, downloads, game, java); mods = new(paths, downloads);
-        auth = new(http); vault = new(paths); social = new(http);
+        auth = new(http); vault = new(paths); social = new(AccountHttp);
         InitializeDistribution(downloads); InitializeServerPanel(); InitializeSocialPanel();
         providers = [new ModrinthProvider(downloads), new CurseForgeProvider(http, () => CurseForgeKey, () => linkedService)];
         Navigate = ReactiveCommand.Create<string>(value => Page = int.Parse(value));

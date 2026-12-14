@@ -32,6 +32,20 @@ public sealed partial class MainWindow : Window
             dialog.Content = new DockPanel { Margin = new Thickness(24), Children = { buttons, new ScrollViewer { Content = new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap } } } };
             return await dialog.ShowDialog<bool>(this);
         };
+        model.ConfirmGrant = async summary => {
+            var dialog = new Window { Title = UiText.Current["GrantConfirm"], Width = 460, SizeToContent = SizeToContent.Height,
+                CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var cancel = new Button { Content = UiText.T("Отмена") };
+            var confirm = new Button { Content = UiText.Current["GrantAction"] };
+            cancel.Click += (_, _) => dialog.Close(false);
+            confirm.Click += (_, _) => dialog.Close(true);
+            dialog.Content = new StackPanel { Margin = new Thickness(22), Spacing = 18, Children = {
+                new TextBlock { Text = dialog.Title, FontSize = 20 },
+                new ScrollViewer { MaxHeight = 230, Content = new TextBlock { Text = summary, TextWrapping = Avalonia.Media.TextWrapping.Wrap } },
+                new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 10, Children = { cancel, confirm } }
+            }};
+            return await dialog.ShowDialog<bool>(this);
+        };
         model.ConfirmServerDelete = async server => {
             var dialog = new Window { Title = UiText.T("Удалить сервер?"), Width = 460, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
             var cancel = new Button { Content = UiText.T("Отмена") };
@@ -71,7 +85,7 @@ public sealed partial class MainWindow : Window
                     model.Page = 9;
                     await Task.Delay(300);
                     var packs = model.RubyPacks.Where(item => !item.Support).ToArray();
-                    if (model.Rubies != 0 || packs.Length != 11 ||
+                    if (model.Rubies != "0" || model.CanGrant || packs.Length != 11 ||
                         packs.Any(p => int.Parse(p.Detail.Split(' ')[0]) != 10 * int.Parse(p.Price.Split(' ')[0])))
                         throw new InvalidOperationException("Wrong shop balance or price");
                     bitmap.Render(this); bitmap.Save(Path.Combine(localeDirectory, "shop-" + language + ".png"));

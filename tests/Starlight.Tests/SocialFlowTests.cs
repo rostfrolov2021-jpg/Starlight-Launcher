@@ -17,6 +17,15 @@ internal static class SocialFlowTests
     {
         var alice = a.Session!; var bob = b.Session!;
         using var web = new HttpClient { BaseAddress = a.BaseUri };
+        if (a.BaseUri!.IsLoopback)
+        {
+            using var walletClient = new HttpClient { BaseAddress = a.BaseUri };
+            walletClient.DefaultRequestHeaders.Authorization = new("Bearer", alice.Token);
+            var wallet = await walletClient.GetFromJsonAsync<WalletState>("wallet", ct);
+            Expect(wallet is { Balance: "0", CanGrant: false }, "new users have no rubies or admin privileges");
+            using var refused = await walletClient.PostAsJsonAsync("wallet/grant", new RubyGrant(Guid.NewGuid(), bob.Id, "100"), ct);
+            Expect(refused.StatusCode == HttpStatusCode.Forbidden, "ordinary user cannot issue rubies");
+        }
         const string site = "https://rostfrolov2021-jpg.github.io";
         web.DefaultRequestHeaders.Add("Origin", site);
         using var options = new HttpRequestMessage(HttpMethod.Options, "auth/register");

@@ -16,6 +16,7 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
     public Uri? BaseUri { get; private set; }
     public event Action<ChatMessage>? Message;
     public event Action? FriendsChanged;
+    public event Action? WalletChanged;
     public event Action<string>? GroupCreated;
     public event Action<string, string, string>? IncomingCall;
     public event Action<string>? CallAccepted;
@@ -102,6 +103,7 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
         var access = Session!.Token;
         Hub = new HubConnectionBuilder().WithUrl(new Uri(uri, "hub"), options => options.AccessTokenProvider = () => Task.FromResult<string?>(access)).WithAutomaticReconnect().Build();
         Hub.On<ChatMessage>("Message", m => Message?.Invoke(m)); Hub.On("FriendsChanged", () => FriendsChanged?.Invoke());
+        Hub.On("WalletChanged", () => WalletChanged?.Invoke());
         Hub.On<string>("GroupCreated", id => GroupCreated?.Invoke(id));
         Hub.On<string,string,string>("IncomingCall", (name, id, secret) => IncomingCall?.Invoke(name, id, secret));
         Hub.On<string>("CallAccepted", id => CallAccepted?.Invoke(id));
@@ -114,7 +116,7 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
         });
         Hub.Reconnecting += _ => { ConnectionLost?.Invoke(); Notice?.Invoke("Связь прервана. Переподключение…"); return Task.CompletedTask; };
         Hub.Closed += _ => { ConnectionLost?.Invoke(); Notice?.Invoke("Связь с друзьями потеряна. Нажмите «Войти», чтобы подключиться снова."); FriendsChanged?.Invoke(); return Task.CompletedTask; };
-        Hub.Reconnected += async _ => { await Hub.SendAsync("EnableCalls"); hostRoom = null; await StopTunnelsAsync(); Notice?.Invoke("Связь восстановлена. Опубликуйте сервер заново."); FriendsChanged?.Invoke(); };
+        Hub.Reconnected += async _ => { await Hub.SendAsync("EnableCalls"); WalletChanged?.Invoke(); hostRoom = null; await StopTunnelsAsync(); Notice?.Invoke("Связь восстановлена. Опубликуйте сервер заново."); FriendsChanged?.Invoke(); };
         try { await Hub.StartAsync(ct); await Hub.SendAsync("EnableCalls", ct); }
         catch { await DisconnectAsync(); throw new InvalidOperationException(register ? "Аккаунт создан, но чат не подключился. Попробуйте «Войти»; повторная регистрация не нужна." : "Вход принят, но чат не подключился. Проверьте доступность WebSocket на сервисе."); }
     }

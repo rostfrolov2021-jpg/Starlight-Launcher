@@ -37,6 +37,7 @@ public sealed partial class MainViewModel
     }
     private void AccountChanged()
     {
+        _ = RefreshWalletAsync();
         this.RaisePropertyChanged(nameof(SignedIn));
         this.RaisePropertyChanged(nameof(SocialIdentity));
         this.RaisePropertyChanged(nameof(SocialScope));

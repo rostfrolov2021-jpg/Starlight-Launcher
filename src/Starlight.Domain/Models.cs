@@ -61,3 +61,7 @@ public interface IModProvider
     Task<IReadOnlyList<ModProject>> SearchAsync(string query, Instance instance, CancellationToken ct);
     Task<ModFile> ResolveAsync(string projectId, string? versionId, Instance instance, CancellationToken ct);
 }
+
+public sealed record WalletState(string Balance, bool CanGrant);
+public sealed record RubyGrant(Guid RequestId, string Recipient, string Amount);
+public sealed record RubyReceipt(string Name, string Balance, bool Repeated);

@@ -56,11 +56,11 @@ public sealed partial class MainViewModel
             if(value.Length<=4000) MessageText=value;
             else FriendActionStatus=UiText.T("Сообщение слишком длинное.");
         });
+        InitializeWallet();
         RefreshStudio();
     }
 
     // The v1.5.0 wardrobe was a local demo, never an entitlement or a payment record.
-    public int Rubies => 0;
     public const int RubiesPerRuble = 10;
     public sealed record ShopCard(string Name, string Detail, string Price, IImage Art,
         IImage? Preview = null, bool Animated = false, bool Support = false);
