@@ -13,7 +13,7 @@ public sealed class ModrinthProvider(Downloads downloads) : IModProvider
         var facets = new List<string[]> { new[] { "project_type:mod" }, new[] { "versions:" + instance.MinecraftVersion } };
         if (instance.Loader != ModLoader.Vanilla) facets.Add(["categories:" + instance.Loader.ToString().ToLowerInvariant()]);
         var json = await downloads.JsonAsync(Api + "search?limit=30&query=" + Uri.EscapeDataString(query) + "&facets=" + Uri.EscapeDataString(JsonSerializer.Serialize(facets)), ct);
-        return json.GetProperty("hits").EnumerateArray().Select(x => new ModProject(Name, x.GetProperty("project_id").GetString()!, x.GetProperty("title").GetString()!, x.GetProperty("description").GetString()!, x.GetProperty("icon_url").GetString())).ToList();
+        return json.GetProperty("hits").EnumerateArray().Select(x => new ModProject(Name, x.GetProperty("project_id").GetString()!, x.GetProperty("title").GetString()!, x.GetProperty("description").GetString()!, x.TryGetProperty("icon_url",out var icon) ? icon.GetString() : null)).ToList();
     }
     public async Task<ModFile> ResolveAsync(string projectId, string? versionId, Instance instance, CancellationToken ct)
     {
@@ -47,7 +47,7 @@ public sealed class CurseForgeProvider(HttpClient http, Func<string> key, Func<s
     public async Task<IReadOnlyList<ModProject>> SearchAsync(string query, Instance instance, CancellationToken ct)
     {
         var json = await GetAsync($"mods/search?gameId=432&classId=6&pageSize=30&searchFilter={Uri.EscapeDataString(query)}&gameVersion={Uri.EscapeDataString(instance.MinecraftVersion)}&modLoaderType={Loader(instance)}", ct);
-        return json.EnumerateArray().Select(x => new ModProject(Name, x.GetProperty("id").ToString(), x.GetProperty("name").GetString()!, x.GetProperty("summary").GetString()!, x.TryGetProperty("logo", out var logo) && logo.ValueKind == JsonValueKind.Object ? logo.GetProperty("thumbnailUrl").GetString() : null)).ToList();
+        return json.EnumerateArray().Select(x => new ModProject(Name, x.GetProperty("id").ToString(), x.GetProperty("name").GetString()!, x.GetProperty("summary").GetString()!, x.TryGetProperty("logo", out var logo) && logo.ValueKind == JsonValueKind.Object && logo.TryGetProperty("thumbnailUrl",out var thumb) ? thumb.GetString() : null)).ToList();
     }
     public async Task<ModFile> ResolveAsync(string projectId, string? versionId, Instance instance, CancellationToken ct)
     {
@@ -69,7 +69,7 @@ public sealed class CurseForgeProvider(HttpClient http, Func<string> key, Func<s
 
 public sealed class ModService(PathService paths, Downloads downloads)
 {
-    public sealed record InstalledMod(string Source, string ProjectId, string VersionId, string FileName);
+    public sealed record InstalledMod(string Source, string ProjectId, string VersionId, string FileName, string? Description=null, string? IconUrl=null);
     private readonly SemaphoreSlim installGate = new(1);
     public async Task InstallAsync(IModProvider provider, ModProject project, Instance instance, IProgress<TransferProgress> progress, CancellationToken ct)
     {
@@ -126,7 +126,9 @@ public sealed class ModService(PathService paths, Downloads downloads)
                     if (updated.Any(m => m.FileName == file.FileName)) throw new InvalidOperationException("Моды используют одинаковое имя файла: " + file.FileName);
                     if (oldPath != null) { Preserve(oldPath); Preserve(oldPath + ".disabled"); }
                     Preserve(target); File.Copy(staged[index].Source, target); created.Add(target);
-                    updated.Add(new(provider.Name, file.ProjectId, file.VersionId, file.FileName)); index++;
+                    updated.Add(new(provider.Name, file.ProjectId, file.VersionId, file.FileName,
+                        file.ProjectId == project.Id ? project.Description : previous?.Description,
+                        file.ProjectId == project.Id ? project.IconUrl : previous?.IconUrl)); index++;
                 }
                 await JsonStore.WriteAsync(inventoryPath, updated, CancellationToken.None);
             }
@@ -143,9 +145,21 @@ public sealed class ModService(PathService paths, Downloads downloads)
     public static IReadOnlyList<LocalMod> Scan(string directory)
     {
         Directory.CreateDirectory(directory);
+        InstalledMod[] records=[];
+        try
+        {
+            var root = Directory.GetParent(directory)?.Parent;
+            if (root != null && File.Exists(Path.Combine(root.FullName,"installed-mods.json")))
+                records = JsonSerializer.Deserialize<InstalledMod[]>(File.ReadAllText(Path.Combine(root.FullName,"installed-mods.json")),JsonStore.Options) ?? [];
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
         return Directory.EnumerateFiles(directory).Where(p => p.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
             .Select(p => new FileInfo(p)).Where(f => (f.Attributes & FileAttributes.ReparsePoint) == 0)
-            .Select(f => new LocalMod(f.Name, f.FullName, f.Extension.Equals(".jar", StringComparison.OrdinalIgnoreCase), f.Length)).OrderBy(x => x.FileName).ToList();
+            .Select(f => {
+                var enabled=f.Extension.Equals(".jar",StringComparison.OrdinalIgnoreCase);
+                var info=records.FirstOrDefault(r=>r.FileName==(enabled ? f.Name : f.Name[..^9]));
+                return new LocalMod(f.Name,f.FullName,enabled,f.Length,info?.Description,info?.IconUrl);
+            }).OrderBy(x => x.FileName).ToList();
     }
     public static void Toggle(LocalMod mod) => File.Move(mod.FullPath, mod.Enabled ? mod.FullPath + ".disabled" : mod.FullPath[..^9]);
     public static void Delete(LocalMod mod, string cache)

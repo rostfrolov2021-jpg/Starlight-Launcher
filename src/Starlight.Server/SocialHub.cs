@@ -1,12 +1,10 @@
-using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 using Starlight.Domain;
 
 namespace Starlight.Server;
 
-public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator nat, VoiceCalls calls) : Hub
+public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator nat, VoiceCalls calls, ChatStore chats) : Hub
 {
-    private static readonly ConcurrentDictionary<string, HashSet<string>> GroupsMembers = new();
     private string Id => Context.UserIdentifier ?? throw new HubException("Требуется авторизация.");
     public override async Task OnConnectedAsync()
     {
@@ -37,26 +35,22 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
     }
     public async Task SendMessage(string target, string text)
     {
-        if (string.IsNullOrWhiteSpace(text) || text.Length > 4000) throw new HubException("Сообщение: 1–4000 символов.");
-        var message = new ChatMessage(Id, store.Get(Id).Name, target, text.Trim(), DateTimeOffset.UtcNow);
-        if (target.StartsWith("group:", StringComparison.Ordinal))
-        {
-            if (!GroupsMembers.TryGetValue(target, out var members) || !members.Contains(Id)) throw new HubException("Нет доступа к группе.");
-            await Clients.Groups(members.ToArray()).SendAsync("Message", message);
-        }
-        else
-        {
-            if (!store.AreFriends(Id, target)) throw new HubException("Сначала добавьте пользователя в друзья.");
-            if (!store.Online.ContainsKey(target)) throw new HubException("Друг не в сети. Сообщение не отправлено.");
-            await Clients.Groups(Id, target).SendAsync("Message", message);
-        }
+        var (message, recipients) = await chats.AppendAsync(Id, target, text);
+        await Clients.Groups(recipients).SendAsync("Message", message);
     }
-    public async Task<string> CreateGroup(string[] friends)
+    public Task<ChatMessage[]> History(string target, long before) => chats.HistoryAsync(Id,target,before);
+    public Task<SocialUser[]> Members(string id) => chats.MembersAsync(Id,id);
+    public Task<ChatSpace[]> Spaces() => chats.ListAsync(Id);
+    private async Task<string> ChangeAsync(string? id,string title,bool clan,string[] friends,bool leave=false)
     {
-        if (friends.Length is < 1 or > 20 || friends.Any(f => !store.AreFriends(Id, f))) throw new HubException("Выберите до 20 друзей.");
-        var id = "group:" + Guid.NewGuid().ToString("N"); var members = new HashSet<string>(friends) { Id }; GroupsMembers[id] = members;
-        await Clients.Groups(members.ToArray()).SendAsync("GroupCreated", id); return id;
+        var (space, notify)=await chats.ChangeAsync(Id,id,title,clan,friends,leave);
+        await Clients.Groups(notify).SendAsync("GroupCreated",space.Id);
+        return space.Id;
     }
+    public Task<string> CreateGroup(string[] friends) => ChangeAsync(null,"Группа",false,friends);
+    public Task<string> CreateSpace(string title, bool clan) => ChangeAsync(null,title,clan,[]);
+    public Task<string> AddMember(string id,string friend) => ChangeAsync(id,"",false,[friend]);
+    public Task<string> LeaveSpace(string id) => ChangeAsync(id,"",false,[],true);
     public string HostRoom() => rooms.Create(Id);
     public void SetRoomPack(string room, SharedPack pack) => rooms.SetPack(room, Id, pack);
     public SharedPack? GetRoomPack(string room) => rooms.GetPack(room, Id, store);
@@ -88,6 +82,16 @@ public sealed class SocialHub(SocialStore store, RelayRooms rooms, NatMediator n
     public Task SendVoice(string id, byte[] packet) =>
         packet is { Length: >= 29 and <= 1500 } && calls.Peer(Id, Context.ConnectionId, id) is { } peer
             ? Clients.Client(peer).SendAsync("VoiceFrame", id, packet) : Task.CompletedTask;
+    public Task SendScreen(string id, byte[] packet)
+    {
+        if (packet is not { Length: 0 or (>= 29 and <= 115000) } || calls.Peer(Id, Context.ConnectionId, id) is not { } peer)
+            return Task.CompletedTask;
+        var now = Environment.TickCount64;
+        if (packet.Length > 0 && Context.Items["lastFrame"] is long last && now - last < 180)
+            return Task.CompletedTask;
+        Context.Items["lastFrame"] = now;
+        return Clients.Client(peer).SendAsync("ScreenFrame", id, packet);
+    }
     public async Task VoiceOffer(string target, string endpoint, string secret)
     {
         if (!store.AreFriends(Id, target) || endpoint.Length > 128 || secret.Length > 128) throw new HubException("Недопустимый вызов.");

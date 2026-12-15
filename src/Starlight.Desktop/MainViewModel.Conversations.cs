@@ -14,23 +14,16 @@ public sealed partial class MainViewModel
         public DateTimeOffset? Answered { get; init; }
     }
     private CallState? call;
-    private readonly Dictionary<string,string> conversations = [];
     public bool Incoming => call is { Caller: false, Active: false };
     public bool HasCall => call != null;
     public bool SignedIn => social.Connected;
     public AsyncCommand LogoutSocial { get; private set; } = null!;
-    private string? Conversation => SendToGroup ? SelectedGroup : SelectedFriend?.Id;
-    public string ChatTitle => SendToGroup ? "Групповой чат" : SelectedFriend?.Name ?? "Личные сообщения";
-
-    private void ShowConversation()
-    {
-        Chat = Conversation is { } id ? conversations.GetValueOrDefault(id, "История доступна до выхода из аккаунта.") : "Выберите друга или группу.";
-        this.RaisePropertyChanged(nameof(ChatTitle));
-    }
     private void ClearConversations()
     {
-        CallHistory.Clear(); conversations.Clear(); Friends.Clear(); Groups.Clear();
-        SelectedFriend = null; SelectedGroup = null; SendToGroup = false;
+        thread = null; chatRevision++; spaceRevision++; memberRevision++;
+        CallHistory.Clear(); Friends.Clear(); drafts.Clear(); MemberNames="";
+        spaces = []; Groups = []; messages.Clear(); Chat = ""; chatUser = null;
+        SelectedFriend = null; SelectedGroup = null; ChatTab = 0; Invitee = null; SpaceName = "";
         FriendName = ""; MessageText = ""; this.RaisePropertyChanged(nameof(MessageText));
         FriendActionStatus = "";
         ShowConversation();
@@ -38,12 +31,19 @@ public sealed partial class MainViewModel
     private void AccountChanged()
     {
         _ = RefreshWalletAsync();
+        if (SignedIn && social.Session != chatUser)
+        {
+            if (thread!=null && MessageText.Length>0) drafts[thread]=MessageText;
+            chatUser = social.Session; thread = null;
+            _ = LoadSpacesAsync(); ShowConversation();
+        }
         this.RaisePropertyChanged(nameof(SignedIn));
         this.RaisePropertyChanged(nameof(SocialIdentity));
         this.RaisePropertyChanged(nameof(SocialScope));
     }
     private void InitializeConversations()
     {
+        InitializeChat();
         LogoutSocial = SocialCommand(LogoutAsync);
         RetryLogin = SocialCommand(RestoreLoginAsync);
         ForgetLogin = SocialCommand(LogoutAsync);
@@ -53,10 +53,11 @@ public sealed partial class MainViewModel
                 if (session == null || session != social.Session || disposed) return;
                 var group = message.Target.StartsWith("group:", StringComparison.Ordinal);
                 var id = group || message.From == session.Id ? message.Target : message.From;
-                var log = conversations.GetValueOrDefault(id, "") + $"\n[{message.At.ToLocalTime():HH:mm}] {message.Name}: {message.Text}";
-                conversations[id] = log.Length > 60000 ? log[^50000..] : log;
-                if (group && !Groups.Contains(id)) Groups.Add(id);
-                if (Conversation == id) ShowConversation();
+                if (thread == id && !browsingPast)
+                {
+                    messages[message.Sequence == 0 ? DateTime.UtcNow.Ticks : message.Sequence] = message;
+                    RenderMessages();
+                }
                 if (message.From != session.Id && (!IsSocial || Conversation != id))
                     Status = FriendActionStatus = "Новое сообщение от " + message.Name + (group ? " в группе" : "");
             });
@@ -74,13 +75,23 @@ public sealed partial class MainViewModel
         social.CallEnded += (id,reason) => Dispatcher.UIThread.Post(() => { if (call?.Id == id) _ = FinishCallAsync(reason, false); });
         voice.Failed += (id,error) => Dispatcher.UIThread.Post(() => { if (call?.Id == id) _ = FinishCallAsync(error, true); });
         social.ConnectionLost += () => Dispatcher.UIThread.Post(() => {
+            chatUser = null; chatRevision++;
             if (call != null) _ = FinishCallAsync("Связь потеряна", false);
             AccountChanged();
         });
     }
+    internal event Action? CallChanged;
+    internal string PeerName => call?.Name ?? "";
+    internal DateTimeOffset? Answered => call?.Answered;
+    internal bool Speaking => voice.LocalSpeaking;
+    internal bool PeerSpeaking => voice.RemoteSpeaking;
+    internal ScreenSession? Screen { get; private set; }
     private void SetCall(CallState? value, string status)
     {
+        Screen?.Dispose();
+        Screen = value is { Active:true } ? new ScreenSession(social.RequireHub(), value.Id, value.Key) : null;
         call = value; VoiceStatus = status;
+        CallChanged?.Invoke();
         this.RaisePropertyChanged(nameof(Incoming)); this.RaisePropertyChanged(nameof(HasCall));
     }
     private async Task StartCallAsync(CancellationToken ct)

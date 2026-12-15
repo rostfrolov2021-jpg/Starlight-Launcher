@@ -23,6 +23,11 @@ if (args.FirstOrDefault() == "--social-resume")
     catch (UnauthorizedAccessException) { Console.WriteLine("PASS device login survives restart and can be revoked"); }
     await bob.ConnectAsync(args[1], names[1], "integration_password_123", false, timeout.Token);
     if (!(await alice.FriendsAsync(timeout.Token)).Any(f => f.Id == bob.Session!.Id && !f.Pending && !f.Outgoing)) throw new Exception("Friendship lost after service restart");
+    var direct = await bob.RequireHub().InvokeAsync<ChatMessage[]>("History", alice.Session!.Id, 0L, timeout.Token);
+    var rooms = await bob.RequireHub().InvokeAsync<ChatSpace[]>("Spaces", timeout.Token);
+    var past = await bob.RequireHub().InvokeAsync<ChatMessage[]>("History", rooms.Single(r=>!r.Clan).Id, 0L, timeout.Token);
+    if (!direct.Any(m=>m.Text=="hello" && m.Sequence>0) || !past.Any(m=>m.Text=="group message"))
+        throw new Exception("History lost after restart");
     var received = new TaskCompletionSource<ChatMessage>(TaskCreationOptions.RunContinuationsAsynchronously); bob.Message += m => received.TrySetResult(m);
     await alice.RequireHub().InvokeAsync("SendMessage", bob.Session!.Id, "after restart", timeout.Token);
     if ((await received.Task.WaitAsync(TimeSpan.FromSeconds(5), timeout.Token)).Text != "after restart") throw new Exception("Chat unavailable after restart");
@@ -179,6 +184,14 @@ else if (args.Length > 0)
     var group = await alice.RequireHub().InvokeAsync<string>("CreateGroup", new[] { bob.Session.Id }, ct);
     await alice.RequireHub().InvokeAsync("SendMessage", group, "group message", ct);
     await Throws<Microsoft.AspNetCore.SignalR.HubException>(() => stranger.RequireHub().InvokeAsync("SendMessage", group, "forbidden", ct), "non-member cannot message group");
+    await Throws<Microsoft.AspNetCore.SignalR.HubException>(() => stranger.RequireHub().InvokeAsync("History",group,0L,ct), "history hidden from outsiders");
+    var clan = await alice.RequireHub().InvokeAsync<string>("CreateSpace","Starlight Crew",true,ct);
+    await alice.RequireHub().InvokeAsync("AddMember",clan,bob.Session.Id,ct);
+    Check((await bob.RequireHub().InvokeAsync<SocialUser[]>("Members",clan,ct)).Length==2, "clan roster");
+    await Throws<Microsoft.AspNetCore.SignalR.HubException>(() => stranger.RequireHub().InvokeAsync("Members",clan,ct),"outsider cannot read roster");
+    Check((await bob.RequireHub().InvokeAsync<ChatSpace[]>("Spaces",ct)).Any(x=>x.Id==clan && x.Clan), "joined clan");
+    await bob.RequireHub().InvokeAsync("LeaveSpace",clan,ct);
+    await Throws<Microsoft.AspNetCore.SignalR.HubException>(() => bob.RequireHub().InvokeAsync("History",clan,0L,ct), "former members cannot read clan");
     using var echo = new TcpListener(IPAddress.Loopback, 0); echo.Start(); var echoPort = ((IPEndPoint)echo.LocalEndpoint).Port;
     var echoTask = Task.Run(async () => {
         try { while (!ct.IsCancellationRequested) { var client = await echo.AcceptTcpClientAsync(ct); _ = Task.Run(async () => { using (client) { var stream = client.GetStream(); var buffer = new byte[32768]; int count; while ((count = await stream.ReadAsync(buffer, ct)) > 0) await stream.WriteAsync(buffer.AsMemory(0, count), ct); } }, ct); } }

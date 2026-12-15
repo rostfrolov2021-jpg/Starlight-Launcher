@@ -19,7 +19,7 @@ public sealed record LauncherSettings(string MicrosoftClientId = "", string Curs
     Guid? SelectedInstance = null, string? SelectedAccount = null, int NatPort = 5089,
     string UpdateFeedUrl = UpdateChannels.OfficialFeed, bool CheckUpdatesOnStartup = true, bool ServiceLinked = false);
 public sealed record GameVersion(string Id, string Type, string Url);
-public sealed record LocalMod(string FileName, string FullPath, bool Enabled, long Size)
+public sealed record LocalMod(string FileName, string FullPath, bool Enabled, long Size, string? Description = null, string? IconUrl = null)
 {
     public string Label => $"{(Enabled ? "●" : "○")} {FileName}  ·  {Size / 1024:N0} KB";
 }
@@ -41,11 +41,15 @@ public sealed record SocialSession(string Id, string Name, string Token);
 public sealed record Friend(string Id, string Name, string Status, string? Room, bool Pending = false, bool Outgoing = false, string? Minecraft = null);
 public sealed record SocialUser(string Id, string Name);
 public sealed record SharedPack(string Name, string Minecraft, ModLoader Loader, string? LoaderVersion, long Bytes, string Sha256, int Files);
-public sealed record ChatMessage(string From, string Name, string Target, string Text, DateTimeOffset At);
+public sealed record ChatMessage(string From, string Name, string Target, string Text, DateTimeOffset At, long Sequence = 0);
+public sealed record ChatSpace(string Id, string Title, bool Clan, string Owner, int Count)
+{
+    public override string ToString() => $"{Title}  ·  {Count}" + (Clan ? "" : "/4");
+}
 public sealed record Presence(string Status, string? Room = null, string? Minecraft = null);
 public sealed record ServiceInfo(string Service, string Version, string? MicrosoftClientId, int NatPort, string UpdateFeedPath, bool CurseForgeAvailable);
 public sealed record DeviceLogin(string UserCode, string VerificationUri, DateTimeOffset ExpiresAt);
-public sealed record PackProject(string Source, string Id, string Name, string Description, string Author, long Downloads, string Website)
+public sealed record PackProject(string Source, string Id, string Name, string Description, string Author, long Downloads, string Website, string? IconUrl = null)
 {
     public string Subtitle => $"{Author}  ·  {Downloads:N0} скачиваний";
 }

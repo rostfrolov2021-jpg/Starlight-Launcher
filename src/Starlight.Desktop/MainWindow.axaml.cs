@@ -20,6 +20,16 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         AvaloniaXamlLoader.Load(this); DataContext = model;
+        CallWindow? popup = null;
+        model.CallChanged += () => {
+            if (model.HasCall && !closing && popup == null)
+            {
+                popup = new CallWindow(model);
+                popup.Closed += (_,_) => popup = null;
+                popup.Show(this);
+            }
+            else if (!model.HasCall) popup?.Close();
+        };
         model.ChooseArtwork = (emoji, selected) => new ArtworkPicker(emoji, selected).ShowDialog<string?>(this);
         model.CopyText = text => Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
         model.CloseForUpdate = () => Dispatcher.UIThread.Post(Close);
@@ -128,7 +138,7 @@ public sealed partial class MainWindow : Window
             if (Environment.GetEnvironmentVariable("STARLIGHT_SCREENSHOT_DIR") is { Length: > 0 } screenshotDirectory)
             {
                 Directory.CreateDirectory(screenshotDirectory);
-                for (var page = 0; page < 10; page++)
+                for (var page = 0; page < 11; page++)
                 {
                     model.Page = page; await Task.Delay(250);
                     using var bitmap = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height), new Vector(96, 96));

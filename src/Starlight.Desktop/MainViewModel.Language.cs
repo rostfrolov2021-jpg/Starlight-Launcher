@@ -32,6 +32,7 @@ public sealed partial class MainViewModel
         foreach (var option in LanguageOptions) option.Refresh();
         this.RaisePropertyChanged(nameof(SelectedLanguage));
         RefreshStudio();
+        this.RaisePropertyChanged(nameof(LimitText)); this.RaisePropertyChanged(nameof(ChatTitle));
         // Refresh computed labels without replacing profiles, conversations or game logs.
         foreach (var name in new[] { nameof(InstanceInfo), nameof(CoreHint), nameof(ServerAddresses), nameof(SocialIdentity), nameof(SocialScope),
             nameof(Status), nameof(SocialStatus), nameof(VoiceStatus), nameof(PackSummary), nameof(ServiceStatus), nameof(UpdateStatus),

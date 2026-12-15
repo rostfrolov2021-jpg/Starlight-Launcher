@@ -25,7 +25,7 @@ public sealed class ModpackCatalog(ApiClient api, Func<string> curseForgeKey, Fu
             var order = sort == "Обновлённые" ? "updated" : sort == "Новые" ? "newest" : "downloads";
             var json = await api.GetAsync(Modrinth + $"search?limit=25&offset={Math.Max(0, offset)}&index={order}&query={Uri.EscapeDataString(query)}&facets={Uri.EscapeDataString(JsonSerializer.Serialize(facets))}", ct);
             var items = json.GetProperty("hits").EnumerateArray().Select(x => new PackProject(source, x.GetProperty("project_id").GetString()!, x.GetProperty("title").GetString()!,
-                x.GetProperty("description").GetString()!, x.GetProperty("author").GetString() ?? "", x.GetProperty("downloads").GetInt64(), "https://modrinth.com/modpack/" + x.GetProperty("slug").GetString())).ToList();
+                x.GetProperty("description").GetString()!, x.GetProperty("author").GetString() ?? "", x.GetProperty("downloads").GetInt64(), "https://modrinth.com/modpack/" + x.GetProperty("slug").GetString(), x.TryGetProperty("icon_url",out var icon) ? icon.GetString() : null)).ToList();
             return new(items, json.GetProperty("total_hits").GetInt32(), offset);
         }
         var type = loader switch { "Forge" => 1, "Fabric" => 4, "NeoForge" => 6, _ => 0 };
@@ -33,7 +33,7 @@ public sealed class ModpackCatalog(ApiClient api, Func<string> curseForgeKey, Fu
             + (string.IsNullOrWhiteSpace(minecraft) ? "" : "&gameVersion=" + Uri.EscapeDataString(minecraft.Trim())) + (type == 0 ? "" : "&modLoaderType=" + type), ct);
         return new(result.GetProperty("data").EnumerateArray().Select(x => new PackProject("CurseForge", x.GetProperty("id").ToString(), x.GetProperty("name").GetString()!,
             x.GetProperty("summary").GetString()!, string.Join(", ", x.GetProperty("authors").EnumerateArray().Select(a => a.GetProperty("name").GetString())), (long)x.GetProperty("downloadCount").GetDouble(),
-            x.GetProperty("links").GetProperty("websiteUrl").GetString()!)).ToList(), result.GetProperty("pagination").GetProperty("totalCount").GetInt32(), offset);
+            x.GetProperty("links").GetProperty("websiteUrl").GetString()!, x.TryGetProperty("logo",out var logo) && logo.ValueKind==JsonValueKind.Object && logo.TryGetProperty("thumbnailUrl",out var thumb) ? thumb.GetString() : null)).ToList(), result.GetProperty("pagination").GetProperty("totalCount").GetInt32(), offset);
     }
     public async Task<IReadOnlyList<PackVersion>> VersionsAsync(PackProject project, CancellationToken ct)
     {

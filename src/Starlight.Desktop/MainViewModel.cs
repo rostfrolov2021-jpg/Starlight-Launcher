@@ -45,12 +45,11 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public ObservableCollection<ModProject> SearchResults { get; } = [];
     public ObservableCollection<LocalServer> Servers { get; } = [];
     public ObservableCollection<Friend> Friends { get; } = [];
-    public ObservableCollection<string> Groups { get; } = [];
     public ModLoader[] Loaders { get; } = Enum.GetValues<ModLoader>();
     public ServerKind[] ServerKinds { get; } = Enum.GetValues<ServerKind>();
     public string[] Sources => [UiText.T("Все"), "Modrinth", "CurseForge"];
     private int page;
-    public int Page { get => page; set { this.RaiseAndSetIfChanged(ref page, value); this.RaisePropertyChanged(nameof(IsLibrary)); this.RaisePropertyChanged(nameof(IsMods)); this.RaisePropertyChanged(nameof(IsServers)); this.RaisePropertyChanged(nameof(IsSocial)); this.RaisePropertyChanged(nameof(IsAccounts)); this.RaisePropertyChanged(nameof(IsSettings)); this.RaisePropertyChanged(nameof(IsLogs)); this.RaisePropertyChanged(nameof(IsCatalog)); this.RaisePropertyChanged(nameof(IsUpdates)); this.RaisePropertyChanged(nameof(IsShop)); if (IsShop) _ = RefreshWalletAsync(); } }
+    public int Page { get => page; set { this.RaiseAndSetIfChanged(ref page, value); this.RaisePropertyChanged(nameof(IsLibrary)); this.RaisePropertyChanged(nameof(IsMods)); this.RaisePropertyChanged(nameof(IsResources)); if (IsResources) RefreshResources(); this.RaisePropertyChanged(nameof(IsServers)); this.RaisePropertyChanged(nameof(IsSocial)); this.RaisePropertyChanged(nameof(IsAccounts)); this.RaisePropertyChanged(nameof(IsSettings)); this.RaisePropertyChanged(nameof(IsLogs)); this.RaisePropertyChanged(nameof(IsCatalog)); this.RaisePropertyChanged(nameof(IsUpdates)); this.RaisePropertyChanged(nameof(IsShop)); if (IsShop) _ = RefreshWalletAsync(); } }
     public bool IsLibrary => Page == 0; public bool IsMods => Page == 1; public bool IsServers => Page == 2; public bool IsSocial => Page == 3; public bool IsAccounts => Page == 4; public bool IsSettings => Page == 5; public bool IsLogs => Page == 6;
     private string status = UiText.T("Добро пожаловать в Starlight");
     public string Status { get => UiText.T(status); set => this.RaiseAndSetIfChanged(ref status, value); }
@@ -61,7 +60,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private string logs = UiText.T("Здесь появятся сообщения Minecraft и локального сервера.");
     public string Logs { get => logs; set => this.RaiseAndSetIfChanged(ref logs, value); }
     private Instance? selectedInstance;
-    public Instance? SelectedInstance { get => selectedInstance; set { if (selectedInstance?.Id != value?.Id) { SearchResults.Clear(); SelectedResult = null; } this.RaiseAndSetIfChanged(ref selectedInstance, value); this.RaisePropertyChanged(nameof(HasSelectedInstance)); this.RaisePropertyChanged(nameof(InstanceInfo)); WatchMods(); } }
+    public Instance? SelectedInstance { get => selectedInstance; set { if (selectedInstance?.Id != value?.Id) { SearchResults.Clear(); SelectedResult = null; ResourceResults.Clear(); SelectedResource=null; } this.RaiseAndSetIfChanged(ref selectedInstance, value); this.RaisePropertyChanged(nameof(HasSelectedInstance)); this.RaisePropertyChanged(nameof(InstanceInfo)); WatchMods(); RefreshResources(); } }
     public string InstanceInfo => SelectedInstance is { } i ? UiText.F($"Minecraft {i.MinecraftVersion}  /  {i.Loader}  /  {i.MemoryMb} МБ") : UiText.T("Создайте первую сборку и отправляйтесь в свой мир");
     private Account? selectedAccount;
     public Account? SelectedAccount { get => selectedAccount; set => this.RaiseAndSetIfChanged(ref selectedAccount, value); }
@@ -108,10 +107,6 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public string FriendName { get => friendName; set { this.RaiseAndSetIfChanged(ref friendName, value ?? ""); friendSearchTimer.Stop(); FriendSearchResults.Clear(); SelectedSearchUser = null; if (friendName.Trim().Length >= 3) friendSearchTimer.Start(); else FriendSearchStatus = UiText.T("От трёх символов ника или полный ID."); } }
     private string messageText = "";
     public string MessageText { get => messageText; set => this.RaiseAndSetIfChanged(ref messageText,value ?? ""); }
-    private string? selectedGroup;
-    public string? SelectedGroup { get => selectedGroup; set { this.RaiseAndSetIfChanged(ref selectedGroup, value); ShowConversation(); } }
-    private bool sendToGroup;
-    public bool SendToGroup { get => sendToGroup; set { this.RaiseAndSetIfChanged(ref sendToGroup, value); ShowConversation(); } }
     public decimal NatPort { get; set; } = 5089;
     public AsyncCommand CreateInstance { get; }
     public AsyncCommand Launch { get; }
@@ -149,7 +144,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     {
         UiText.Current.LanguageChanged += OnUiLanguageChanged;
         http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.1");
-        var downloads = new Downloads(http); instances = new(paths); var java = new JavaService(paths, downloads);
+        var downloads = new Downloads(http); InitializeResources(downloads); instances = new(paths); var java = new JavaService(paths, downloads);
         game = new(paths, downloads, java, instances); servers = new(paths, downloads, game, java); mods = new(paths, downloads);
         auth = new(http); vault = new(paths); social = new(AccountHttp);
         InitializeDistribution(downloads); InitializeServerPanel(); InitializeSocialPanel();
@@ -181,8 +176,8 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         AcceptFriend = SocialCommand(async ct => { var friend = RequireFriend(); if (!friend.Pending) throw new InvalidOperationException(UiText.T("Выберите входящую заявку.")); await social.RequireHub().InvokeAsync("AcceptFriend", friend.Id, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Друг добавлен. Теперь можно общаться."); });
         RemoveFriend = SocialCommand(async ct => { await social.RequireHub().InvokeAsync("RemoveFriend", RequireFriend().Id, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Друг или заявка удалены."); });
         RefreshFriends = new(RefreshFriendsSafelyAsync);
-        SendMessage = SocialCommand(async ct => { var friend = SendToGroup ? null : RequireFriend(); if (friend is { Pending: true } or { Outgoing: true }) throw new InvalidOperationException(UiText.T("Сначала примите заявку в друзья.")); var target = SendToGroup ? SelectedGroup ?? throw new InvalidOperationException(UiText.T("Выберите группу.")) : friend!.Id; var sent = MessageText; await social.RequireHub().InvokeAsync("SendMessage", target, sent, ct); if (MessageText == sent) MessageText = ""; this.RaisePropertyChanged(nameof(MessageText)); });
-        CreateGroup = SocialCommand(async ct => { var id = await social.RequireHub().InvokeAsync<string>("CreateGroup", Friends.Where(f => !f.Pending && !f.Outgoing).Select(f => f.Id).ToArray(), ct); SelectedGroup = id; this.RaisePropertyChanged(nameof(SelectedGroup)); });
+        SendMessage = SocialCommand(async ct => { var friend = SendToGroup ? null : RequireFriend(); if (friend is { Pending: true } or { Outgoing: true }) throw new InvalidOperationException(UiText.T("Сначала примите заявку в друзья.")); var target = SendToGroup ? SelectedGroup?.Id ?? throw new InvalidOperationException(UiText.T("Выберите группу.")) : friend!.Id; var sent = MessageText; await social.RequireHub().InvokeAsync("SendMessage", target, sent, ct); if (Conversation == target && MessageText == sent) MessageText = ""; else if (drafts.GetValueOrDefault(target)==sent) drafts.Remove(target); if (ViewingOlder && Conversation==target) await LoadPageAsync(0); this.RaisePropertyChanged(nameof(MessageText)); });
+        CreateGroup = SocialCommand(CreateSpaceAsync);
         JoinFriend = Command("Подключение к другу", Work.Game | Work.Runtime | Work.Accounts | Work.Sharing, JoinFriendAsync);
         InitializeStudio();
         InitializeConversations();
@@ -193,7 +188,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         EndCall = new(() => FinishCallAsync("Вызов завершён", true));
         OpenData = Command("Открытие", Work.None, _ => { Shell.Open(paths.Root); return Task.CompletedTask; });
         social.FriendsChanged += () => Dispatcher.UIThread.Post(() => { _ = RefreshFriendsSafelyAsync(); });
-        social.GroupCreated += id => Dispatcher.UIThread.Post(() => { if (!Groups.Contains(id)) Groups.Add(id); });
+        social.GroupCreated += roomId => Dispatcher.UIThread.Post(() => { if (!disposed) _ = LoadSpacesAsync(); });
         social.Notice += text => Dispatcher.UIThread.Post(() => SocialStatus = text);
         modDebounce.Tick += (_, _) => { modDebounce.Stop(); try { RefreshMods(); } catch (IOException e) { AppendLog(e.Message); } };
         logTimer.Tick += (_, _) => { var any = false; while (pendingLogs.TryDequeue(out var line)) { any = true; logLines.Enqueue(line); if (logLines.Count > 500) logLines.Dequeue(); } if (any) Logs = string.Join(Environment.NewLine, logLines); };
@@ -300,12 +295,14 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         {
             var session = social.Session; var list = await social.FriendsAsync(ct); if (session != social.Session) return; var selected = SelectedFriend?.Id;
             var oldRequests = Friends.Where(f => f.Pending).Select(f => f.Id).ToHashSet();
+            changingFriends = true;
             Friends.Clear(); foreach (var f in list.OrderByDescending(f => f.Pending).ThenBy(f => f.Outgoing).ThenBy(f => f.Name)) Friends.Add(f);
             SelectedFriend = Friends.FirstOrDefault(f => f.Id == selected) ?? Friends.FirstOrDefault(f => !f.Pending && !f.Outgoing); this.RaisePropertyChanged(nameof(SelectedFriend));
+            changingFriends=false; this.RaisePropertyChanged(nameof(ChatFriends)); ShowConversation();
             if (list.Any(f => f.Pending && !oldRequests.Contains(f.Id))) FriendActionStatus = UiText.T("Есть новая заявка в друзья. Выберите её и нажмите «Принять».");
             this.RaisePropertyChanged(nameof(SocialIdentity)); this.RaisePropertyChanged(nameof(SocialScope));
         }
-        finally { friendsGate.Release(); }
+        finally { changingFriends=false; friendsGate.Release(); }
     }
     private void AppendLog(string line) { if (pendingLogs.Count < 2000) pendingLogs.Enqueue(line); Log.Information("{GameOutput}", line); }
     public async ValueTask DisposeAsync()

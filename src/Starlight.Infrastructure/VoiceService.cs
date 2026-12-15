@@ -52,6 +52,9 @@ public sealed class VoiceService : IAsyncDisposable
 {
     private CancellationTokenSource? stop;
     private Task? worker;
+    private long localAt = -1000, remoteAt = -1000;
+    public bool LocalSpeaking => !Muted && Environment.TickCount64 - Volatile.Read(ref localAt) < 330;
+    public bool RemoteSpeaking => !Deafened && Environment.TickCount64 - Volatile.Read(ref remoteAt) < 330;
     public bool Muted { get; set; }
     public bool Deafened { get; set; }
     public double Volume { get; set; } = 0.8;
@@ -89,6 +92,7 @@ public sealed class VoiceService : IAsyncDisposable
                 {
                     if (Deafened) { Sdl.Clear(playback); continue; }
                     if (codec.Decode(packet) is not { } pcm) continue;
+                    if (pcm.Any(v => Math.Abs((int)v) > 600)) Volatile.Write(ref remoteAt, Environment.TickCount64);
                     for (var i = 0; i < pcm.Length; i++) pcm[i] = (short)(pcm[i] * Math.Clamp(Volume, 0, 1));
                     if (Sdl.Queued(playback) > 9600) Sdl.Clear(playback);
                     Buffer.BlockCopy(pcm, 0, raw, 0, raw.Length);
@@ -98,6 +102,7 @@ public sealed class VoiceService : IAsyncDisposable
                 if (Sdl.Queued(capture) >= raw.Length && Sdl.Dequeue(capture, raw, (uint)raw.Length) == raw.Length && !Muted)
                 {
                     Buffer.BlockCopy(raw, 0, pcmInput, 0, raw.Length);
+                    if (pcmInput.Any(v => Math.Abs((int)v) > 600)) Volatile.Write(ref localAt, Environment.TickCount64);
                     await hub.SendAsync("SendVoice", id, codec.Encode(pcmInput), ct);
                 }
                 await Task.Delay(5, ct);

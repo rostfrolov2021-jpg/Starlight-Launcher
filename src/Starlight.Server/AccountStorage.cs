@@ -10,6 +10,8 @@ public sealed class AccountStorage : IAsyncDisposable
 {
     private readonly string file;
     private readonly NpgsqlDataSource? database;
+    internal NpgsqlDataSource? ChatDatabase => database;
+    internal string ChatDirectory => file + ".chat";
     private long revision;
     public AccountStorage(IConfiguration config)
     {

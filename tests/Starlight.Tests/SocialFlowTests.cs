@@ -71,13 +71,20 @@ internal static class SocialFlowTests
         using var hangup = left.On<string,string>("CallEnded",(call,_) => { ended.TrySetResult(call); });
         using var ax = left.On<string,byte[]>("VoiceFrame",(call,bytes) => { if(call == id) audioA.TrySetResult(bytes); });
         using var bx = right.On<string,byte[]>("VoiceFrame",(call,bytes) => { if(call == id) audioB.TrySetResult(bytes); });
+        var picture=Signal<byte[]>();
+        using var frames = right.On<string,byte[]>("ScreenFrame",(call,bytes)=>{ if(call==id) picture.TrySetResult(bytes); });
         await left.InvokeAsync("StartCall", bob.Id, id, key, ct);
         var wait = TimeSpan.FromSeconds(10);
         Expect(await ring.Task.WaitAsync(wait,ct) == key,"incoming call received");
         try { await other.RequireHub().InvokeAsync("AnswerCall",id,ct); throw new InvalidOperationException("stranger answered"); }
         catch (HubException) { Console.WriteLine("PASS third party cannot answer"); }
         await left.InvokeAsync("SendVoice",id,new byte[44],ct);
+        await left.InvokeAsync("SendScreen",id,new byte[88],ct);
         await right.InvokeAsync("AnswerCall",id,ct);
+        await other.RequireHub().InvokeAsync("SendScreen",id,new byte[88],ct);
+        var frame=System.Security.Cryptography.RandomNumberGenerator.GetBytes(110000);
+        await left.InvokeAsync("SendScreen",id,frame,ct);
+        Expect((await picture.Task.WaitAsync(wait,ct)).SequenceEqual(frame),"screen data restricted to accepted call");
         Expect(await accepted.Task.WaitAsync(wait,ct) == id, "answer received");
         using var caller = new VoiceCodec(key,true); using var receiver = new VoiceCodec(key,false);
         var tone = Enumerable.Range(0,960).Select(i => (short)(12000 * Math.Sin(i * 2 * Math.PI * 440 / 48000))).ToArray();

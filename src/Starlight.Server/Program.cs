@@ -17,12 +17,13 @@ builder.Services.AddCors(o => o.AddPolicy("website", p => p
     .WithOrigins("https://rostfrolov2021-jpg.github.io")
     .WithMethods("GET", "POST").WithHeaders("Content-Type", "Authorization")));
 builder.Services.AddSingleton<AccountStorage>();
+builder.Services.AddSingleton<ChatStore>();
 builder.Services.AddSingleton<RelayRooms>();
 builder.Services.AddSingleton<NatMediator>();
 builder.Services.AddHostedService(s => s.GetRequiredService<NatMediator>());
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient("catalog", client => { client.Timeout = TimeSpan.FromSeconds(30); client.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightService/1.1"); });
-builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 24 * 1024; o.MaximumParallelInvocationsPerClient = 1; });
+builder.Services.AddSignalR(o => { o.MaximumReceiveMessageSize = 160 * 1024; o.MaximumParallelInvocationsPerClient = 1; });
 builder.Services.AddRateLimiter(o => {
     o.RejectionStatusCode = 429;
     o.AddPolicy("catalog", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local",
@@ -81,6 +82,7 @@ app.MapPost("/auth/forget", async (HttpRequest request, SocialStore store, Remem
 app.MapHub<SocialHub>("/hub");
 app.Map("/relay/{room}/{stream}/{role}", RelayRooms.HandleAsync);
 await app.Services.GetRequiredService<SocialStore>().InitializeAsync();
+await app.Services.GetRequiredService<ChatStore>().InitializeAsync();
 app.Run();
 
 namespace Starlight.Server
