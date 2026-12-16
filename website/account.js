@@ -12,6 +12,7 @@
     el("mode").textContent = create ? "Уже есть аккаунт? Войти" : "Создать аккаунт";
     el("hint").textContent = create ? "Ник — от 3 до 24 латинских букв, цифр или _. Пароль — от 12 символов." :
       "Используйте тот же ник и пароль, что в настройках лаунчера.";
+    el("forgot").hidden=create;
     el("repeat-label").hidden = !create;
     el("repeat").disabled = !create;
     el("repeat").required = create;
@@ -21,6 +22,8 @@
     info("");
   }
   function profile(user) {
+    el("recovery").hidden=true;
+    el("recovery").reset();
     el("pair").hidden = true;
     el("form").hidden = !!user;
     el("profile").hidden = !user;
@@ -43,7 +46,7 @@
       if(path==="../promos/pair") throw new Error("Код недействителен. Получите новый код в лаунчере.");
       throw new Error(bearer ? "Сессия истекла. Войдите снова." : "Проверьте ник и пароль.");
     }
-    if(res.status===403 && path.startsWith("../promos/")) {
+    if(res.status===403 && (path.startsWith("../promos/") || path.startsWith("../admin/"))) {
       if(bearer===token) clearPanel();
       throw new Error("Доступ к панели закрыт.");
     }
@@ -64,7 +67,7 @@
   }
   el("open").onclick = () => {
     dialog.showModal();
-    if(limited) { info("Доступ только к промокодам."); update(); }
+    if(limited) { info("Вход через лаунчер. Доступ к управлению игроками и промокодами."); update(); }
     else if (token) run(async () => { const me=await request("me","GET",null,token); profile(me); await authorize(me); info(""); });
     else el("name").focus();
   };
@@ -87,6 +90,24 @@
       el("copy").focus();
     });
   };
+  el("forgot").onclick=()=>{
+    profile(null);
+    el("title").textContent="Смена пароля Starlight";
+    el("form").hidden=true;
+    el("recovery").hidden=false;
+    el("reset-id").focus();
+  };
+  el("back").onclick=()=>profile(null);
+  el("recovery").onsubmit=event=>{
+    event.preventDefault();
+    const id=el("reset-id").value.trim(),code=el("reset-code").value.trim(),password=el("new").value;
+    if(password!==el("new-again").value)return info("Пароли не совпадают.");
+    run(async()=>{
+      await request("reset","POST",{id,code,password});
+      profile(null);
+      info("Пароль изменён. Войдите с новым паролем.");
+    });
+  };
   el("copy").onclick = async () => {
     try { await navigator.clipboard.writeText(el("id").value); info("ID скопирован."); }
     catch { el("id").select(); info("Скопируйте выделенный ID."); }
@@ -101,8 +122,11 @@
   const panel=document.getElementById("promos");
   const create=byId("create"), fields=create.elements;
   let limited=false, timer=0, pending=false;
+  const players=playerPanel((action,body)=>request("../admin/"+action,"POST",body,token));
+  const destination=()=>limited?players.section:panel;
   function clearPanel(){
     clearTimeout(timer); timer=0;
+    players.show(false);
     panel.hidden=byId("top").hidden=el("manage").hidden=true;
     byId("items").replaceChildren();
     byId("status").textContent="";
@@ -172,11 +196,12 @@
     update("create",{code:fields.code.value.trim(),kind:fields.kind.value,amount:fields.amount.disabled?1:fields.amount.valueAsNumber,limit:fields.limit.valueAsNumber});
   };
   byId("refresh").onclick=()=>update();
-  el("manage").onclick=()=>{dialog.close(); panel.scrollIntoView(); update();};
+  el("manage").onclick=()=>{dialog.close(); destination().scrollIntoView(); update();};
   async function authorize(user,paired=false){
     if(!user.canGrant && !paired) { clearPanel(); return; }
     if(!token) return;
     limited=paired;
+    players.show(paired);
     byId("top").hidden=panel.hidden=el("manage").hidden=false;
     if(!timer) timer=setTimeout(()=>profile(null),paired?1200000:43200000);
     await update();
@@ -190,13 +215,13 @@
       const user=await request("../promos/pair","POST",{code});
       token=user.token; profile(user);
       await authorize(user,true);
-      if(token){dialog.close();panel.scrollIntoView();}
+      if(token){dialog.close();destination().scrollIntoView();}
     });
   };
   function checkHash(){
     if(location.hash!=="#panel")return;
     history.replaceState(null,"",location.pathname+location.search);
-    if(token){ if(!panel.hidden) panel.scrollIntoView(); return; }
+    if(token){ if(!panel.hidden) destination().scrollIntoView(); return; }
     el("title").textContent="Вход из лаунчера";
     el("pair").hidden=false; el("form").hidden=el("profile").hidden=true;
     dialog.showModal();el("secret").focus();

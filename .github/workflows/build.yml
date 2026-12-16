@@ -21,7 +21,9 @@ jobs:
       - name: Wallet and promotion permissions
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/test-wallet.ps1
+        run: |
+          ./scripts/test-wallet.ps1
+          ./scripts/test-players.ps1
       - name: Friends, chat and persistent accounts
         if: runner.os == 'Windows'
         shell: pwsh

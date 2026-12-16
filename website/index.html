@@ -11,8 +11,9 @@
   <meta property="og:image" content="https://rostfrolov2021-jpg.github.io/Starlight-Launcher/assets/starlight.png">
   <link rel="icon" type="image/png" href="assets/starlight.png">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="account.css?v=161">
-  <script defer src="account.js?v=161"></script>
+  <link rel="stylesheet" href="account.css?v=161a">
+  <script defer src="players.js?v=161a"></script>
+  <script defer src="account.js?v=161a"></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержимому</a>
@@ -30,9 +31,17 @@
     <h2 id="account-title">Вход в Starlight</h2>
     <form id="account-pair" hidden autocomplete="off">
       <label>Код из лаунчера<input id="account-secret" type="password" required maxlength="12" minlength="12" autocomplete="off" spellcheck="false"></label>
-      <p>В магазине откройте панель администратора. Код действует 90 секунд. Сессия управления промокодами длится до 20 минут.</p>
+      <p>В магазине откройте панель администратора. Код действует 90 секунд. Вход на 20 минут открывает управление игроками, наградами и промокодами.</p>
       <button class="account-primary">Открыть панель</button>
       <button type="button" id="account-normal">Войти по паролю</button>
+    </form>
+    <form id="account-recovery" hidden method="post">
+      <label>ID аккаунта<input id="account-reset-id" required maxlength="36" autocomplete="off"></label>
+      <label>Одноразовый код от администратора<input id="account-reset-code" type="password" autocomplete="one-time-code" minlength="32" maxlength="32" required></label>
+      <label>Новый пароль<input id="account-new" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+      <label>Повторите пароль<input id="account-new-again" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+      <button class="account-primary">Сменить пароль</button>
+      <button type="button" id="account-back">Вернуться ко входу</button>
     </form>
     <form id="account-form" method="post">
       <label>Ник Starlight<input id="account-name" required autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" maxlength="24" title="От 3 до 24 латинских букв, цифр или _"></label>
@@ -40,19 +49,22 @@
       <label id="account-repeat-label" hidden>Повторите пароль<input id="account-repeat" disabled type="password" maxlength="256" autocomplete="new-password"></label>
       <p id="account-hint">Используйте тот же ник и пароль, что в настройках лаунчера.</p>
       <button class="account-primary" id="account-submit">Войти</button>
+      <button type="button" id="account-forgot">Есть код сброса пароля?</button>
       <button type="button" id="account-mode">Создать аккаунт</button>
     </form>
     <div id="account-profile" hidden>
       <label>Ваш ID для друзей<input id="account-id" readonly></label>
       <p>В лаунчере откройте «Настройки → Аккаунт Starlight» и войдите с тем же ником. Друзья смогут найти вас по нику или ID.</p>
       <button type="button" class="account-primary" id="account-copy">Скопировать ID</button>
-      <button type="button" id="account-manage" hidden>Управлять промокодами</button>
+      <button type="button" id="account-manage" hidden>Открыть панель</button>
       <button type="button" id="account-logout">Выйти</button>
     </div>
     <p id="account-info" role="status" aria-live="polite"></p>
   </dialog>
   <div id="promo-top" class="promo-bar wrap" hidden>
-    <span>Панель администратора</span><a href="#promos">Промокоды ↓</a>
+    <span>Панель администратора</span>
+    <a href="#players" id="staff-link" hidden>Игроки ↓</a><a href="#promos">Промокоды ↓</a>
+    <a href="#rewards" id="staff-gifts" hidden>Награды ↓</a>
   </div>
   <main id="main">
     <section class="hero wrap">
@@ -106,6 +118,56 @@
       <details><summary>Можно подключаться к серверам?<span aria-hidden="true">+</span></summary><p>Да. Версия игры и моды должны подходить серверу. Серверы с проверкой лицензии требуют лицензионный аккаунт; offline-профиль его не заменяет. Вход Microsoft пока требует дополнительной настройки.</p></details>
     </div></section>
     <section class="about wrap"><div><p class="eyebrow">STARLIGHT COMPANY</p><h2>Сделано для твоих миров.</h2><p>Starlight Company — бренд проекта Starlight Launcher.<br>Развиваем приложение постепенно, с вниманием к повседневным мелочам.</p></div><a class="button light" href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/latest/download/Starlight-Setup-win-x64.exe">Попробовать Starlight <span aria-hidden="true">↗</span></a></section>
+    <section id="players" class="wrap staff" hidden aria-labelledby="staff-title">
+      <div class="promo-heading">
+        <div><p class="eyebrow">STARLIGHT · АДМИНИСТРИРОВАНИЕ</p><h2 id="staff-title">Игроки</h2></div>
+        <a href="#promos">Промокоды ↓</a>
+      </div>
+      <form id="staff-find">
+        <label>Постоянный ID игрока<input id="staff-id" required maxlength="36" autocomplete="off" spellcheck="false" placeholder="Вставьте ID из профиля Starlight"></label>
+        <button>Найти игрока</button>
+      </form>
+      <p id="staff-status" role="status"></p>
+      <div id="staff-record" hidden>
+        <div class="staff-summary">
+          <div><h3 id="staff-name"></h3><code id="staff-key"></code></div>
+          <div><span id="staff-state"></span><small id="staff-reason"></small></div>
+          <div><small>Рубины</small><strong id="staff-balance"></strong></div>
+        </div>
+        <div class="staff-columns">
+          <form id="staff-moderate">
+            <h3>Доступ к Starlight</h3>
+            <label>Причина<select id="staff-category">
+              <option>Нарушение авторских прав</option>
+              <option>Распространение ложных сведений</option>
+              <option>Спам</option><option>Оскорбления и травля</option>
+              <option value="">Другая причина</option>
+            </select></label>
+            <label>Комментарий<input id="staff-note" maxlength="150" placeholder="Что произошло"></label>
+            <label>Срок блокировки<select id="staff-hours">
+              <option value="1">1 час</option><option value="24" selected>Сутки</option><option value="168">7 дней</option><option value="720">30 дней</option><option value="0">До разблокировки</option>
+            </select></label>
+            <p>Кик завершает все сеансы. Игрок сможет сразу войти снова.</p>
+            <div class="staff-actions">
+              <button value="kick" id="staff-kick">Кикнуть</button>
+              <button value="ban" id="staff-ban" class="danger">Заблокировать</button>
+              <button value="unban" id="staff-unban" hidden>Разблокировать</button>
+            </div>
+          </form>
+          <form id="staff-profile" autocomplete="off">
+            <h3>Профиль и вход</h3>
+            <label>Новый ник<input id="staff-nick" placeholder="От 3 до 24 символов" maxlength="24" spellcheck="false"></label>
+            <p>Латинские буквы, цифры и знак _. ID, история и баланс сохранятся. Потребуется повторный вход.</p>
+            <button value="rename">Сменить ник</button>
+            <hr>
+            <p>Для смены пароля передайте одноразовый код только подтверждённому владельцу аккаунта. Он задаст новый пароль на сайте.</p>
+            <button value="reset" id="staff-reset">Выдать код сброса</button>
+            <div hidden id="staff-secret-box"><label>Действует 15 минут<input id="staff-secret" readonly></label><button type="button" id="staff-hide">Скрыть код</button></div>
+          </form>
+        </div>
+        <details id="staff-audit"><summary>Последние действия с игроком</summary><div id="staff-log"></div></details>
+      </div>
+    </section>
     <section id="promos" class="wrap" hidden aria-labelledby="promo-heading">
       <div class="promo-heading"><div><p class="eyebrow">STARLIGHT · МАГАЗИН</p><h2 id="promo-heading">Промокоды</h2></div>
         <button type="button" id="promo-refresh">Обновить список</button></div>
@@ -123,6 +185,25 @@
       <p class="promo-hint">0 означает отсутствие лимита. Каждый аккаунт может получить подарок один раз. Скидки действуют на витрине, сохраняется самая большая.</p>
       <p id="promo-status" role="status"></p>
       <div id="promo-items"></div>
+    </section>
+    <section id="rewards" class="wrap staff" hidden aria-labelledby="reward-title">
+      <div class="promo-heading">
+        <div><p class="eyebrow">STARLIGHT · ПОДАРКИ</p><h2 id="reward-title">Выдать награду</h2></div>
+        <a href="#players">Выбрать игрока ↑</a>
+      </div>
+      <p id="staff-recipient">Найдите игрока по ID в разделе «Игроки».</p>
+      <form id="staff-reward" hidden>
+        <label>Награда<select id="staff-kind">
+          <option value="rubies">Рубины</option>
+          <option value="common">Полярная ночь · шапка</option>
+          <option value="epic">Королевский · плащ</option>
+          <option value="legend">Звездопад · анимация</option>
+        </select></label>
+        <label>Количество<input id="staff-amount" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="128" value="1" required></label>
+        <button>Выдать</button>
+      </form>
+      <p id="staff-inventory"></p>
+      <p id="staff-result" role="status"></p>
     </section>
   </main>
   <footer class="wrap footer"><a class="brand" href="#"><img src="assets/starlight.png" alt="" width="28" height="28"><span>Starlight</span></a><p>© 2026 Starlight Company<br><span>Независимый проект. Не связан с Mojang или Microsoft.</span></p><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/issues">Сообщить об ошибке ↗</a></footer>

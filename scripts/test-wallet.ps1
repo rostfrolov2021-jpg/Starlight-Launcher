@@ -32,6 +32,7 @@ function Invoke-WalletTest($path, $token, $data, $code=200){
     if ($httpCode -ne $code) {throw "$path returned $httpCode, expected $code"}
     return $response
 }
+if ($MyInvocation.InvocationName -eq '.') { return }
 $owner=@{name='admin';password=[guid]::NewGuid().ToString('N')}
 $player=@{name='TestPlayer';password=[guid]::NewGuid().ToString('N')}
 try {

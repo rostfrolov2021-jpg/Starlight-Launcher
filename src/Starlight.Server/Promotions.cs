@@ -18,7 +18,7 @@ public sealed partial class SocialStore
         code.All(c=>char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
     private static IResult Error(string message) => Results.BadRequest(new { error=message });
 
-    // Short-lived, single-use pairing. No credentials in URLs. Paired sessions can only manage codes.
+    // Short-lived, single-use pairing. No credentials in URLs. Paired sessions manage the web panel, never a general launcher login.
     private readonly object panelGate = new();
     private (string Hash, string Parent, DateTimeOffset Until)? pairing;
     private (string Hash, string Parent, DateTimeOffset Until)? panel;

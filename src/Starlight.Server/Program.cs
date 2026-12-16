@@ -44,9 +44,12 @@ app.Use(async (context, next) => {
     {
         var token = context.Request.Headers.Authorization.ToString();
         if (token.StartsWith("Bearer ", StringComparison.Ordinal)) token = token[7..];
-        var user = app.Services.GetRequiredService<SocialStore>().Authenticate(token);
+        var store = app.Services.GetRequiredService<SocialStore>();
+        var user = store.Authenticate(token);
         if (user == null) { context.Response.StatusCode = 401; return; }
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id), new Claim(ClaimTypes.Name, user.Name)], "Starlight"));
+        await store.ServeStreamAsync(context,user.Id,token,_=>next());
+        return;
     }
     await next();
 });
@@ -54,13 +57,12 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "Starlight
 app.MapClientApi();
 app.MapWallet();
 app.MapPromotions();
+app.MapPlayers();
 app.MapPost("/auth/register", async (SocialLogin login, SocialStore store) => {
     try { return Results.Ok(await store.RegisterAsync(login)); }
     catch (ArgumentException e) { return Results.BadRequest(new { error = e.Message }); }
 }).RequireCors("website").RequireRateLimiting("auth");
-app.MapPost("/auth/login", async (SocialLogin login, SocialStore store) => {
-    var session = await store.LoginAsync(login); return session == null ? Results.Unauthorized() : Results.Ok(session);
-}).RequireCors("website").RequireRateLimiting("auth");
+app.MapPost("/auth/login", (SocialLogin login, SocialStore store) => store.LoginResultAsync(login)).RequireCors("website").RequireRateLimiting("auth");
 static string WebToken(HttpRequest request)
 {
     var value = request.Headers.Authorization.ToString();
@@ -74,10 +76,9 @@ app.MapPost("/auth/logout", (HttpRequest request, SocialStore store) => {
     return Results.NoContent();
 }).RequireCors("website");
 app.MapPost("/auth/device", async (HttpRequest request, SocialStore store) =>
-    store.Authenticate(WebToken(request)) is { } user
-        ? Results.Ok(await store.RememberAsync(user.Id)) : Results.Unauthorized());
-app.MapPost("/auth/resume", (HttpRequest request, SocialStore store, RememberedLogin login) =>
-    store.Resume(login.Id, WebToken(request)) is { } session ? Results.Ok(session) : Results.Unauthorized()
+    await store.RememberAsync(WebToken(request)) is {} ticket ? Results.Ok(ticket) : Results.Unauthorized());
+app.MapPost("/auth/resume", async (HttpRequest request, SocialStore store, RememberedLogin login) =>
+    await store.ResumeAsync(login.Id, WebToken(request)) is { } session ? Results.Ok(session) : Results.Unauthorized()
 ).RequireRateLimiting("auth");
 app.MapPost("/auth/forget", async (HttpRequest request, SocialStore store, RememberedLogin login) => {
     await store.ForgetAsync(login.Id, WebToken(request));
@@ -91,7 +92,7 @@ app.Run();
 
 namespace Starlight.Server
 {
-    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null, Promotion[]? Promotions = null);
+    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null, Promotion[]? Promotions = null, PlayerControl? Control = null);
     public sealed record DeviceHash(string Hash, DateTimeOffset Expires);
     public sealed partial class SocialStore
     {
@@ -107,16 +108,18 @@ namespace Starlight.Server
         {
             if (!tokens.TryGetValue(token, out var value)) return null;
             if (value.Expires < DateTimeOffset.UtcNow) { tokens.TryRemove(token, out _); return null; }
-            return Volatile.Read(ref users).GetValueOrDefault(value.Id);
+            var user=Volatile.Read(ref users).GetValueOrDefault(value.Id);
+            return user?.Control?.Blocked==true ? null : user;
         }
         public User Get(string id) => Volatile.Read(ref users).GetValueOrDefault(id) ?? throw new HubException("Пользователь не найден.");
         private static string Digest(string key) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key)));
-        public async Task<DeviceTicket> RememberAsync(string id)
+        public async Task<DeviceTicket?> RememberAsync(string token)
         {
             await gate.WaitAsync();
             try
             {
-                var user = Get(id);
+                if (Authenticate(token) is not {} user) return null;
+                var id=user.Id;
                 var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
                 var expiry = DateTimeOffset.UtcNow.AddDays(90);
                 var devices = (user.Devices ?? []).Where(d => d.Expires > DateTimeOffset.UtcNow)
@@ -126,11 +129,16 @@ namespace Starlight.Server
             }
             finally { gate.Release(); }
         }
-        public SocialSession? Resume(string id, string key)
+        public async Task<SocialSession?> ResumeAsync(string id, string key)
         {
-            if (key.Length != 64 || id is not { Length: 32 } || !Volatile.Read(ref users).TryGetValue(id, out var user)) return null;
-            var digest = Digest(key);
-            return user.Devices?.Any(d => d.Expires > DateTimeOffset.UtcNow && d.Hash == digest) == true ? Session(user) : null;
+            await gate.WaitAsync();
+            try
+            {
+                if (key.Length != 64 || id is not { Length: 32 } || !users.TryGetValue(id, out var user) || user.Control?.Blocked==true) return null;
+                var digest = Digest(key);
+                return user.Devices?.Any(d => d.Expires > DateTimeOffset.UtcNow && d.Hash == digest) == true ? Session(user) : null;
+            }
+            finally { gate.Release(); }
         }
         public async Task ForgetAsync(string id, string key)
         {
@@ -163,13 +171,26 @@ namespace Starlight.Server
             }
             finally { gate.Release(); }
         }
-        public async Task<SocialSession?> LoginAsync(SocialLogin login)
+        public async Task<IResult> LoginResultAsync(SocialLogin login)
         {
-            if (login.Password == null || login.Password.Length > 256) return null;
+            if (login.Password == null || login.Password.Length > 256) return Results.Unauthorized();
             var user = Volatile.Read(ref users).Values.FirstOrDefault(u => u.Name.Equals(login.Name, StringComparison.OrdinalIgnoreCase));
             var salt = user == null ? new byte[32] : Convert.FromHexString(user.Salt);
             var hash = await Task.Run(() => Rfc2898DeriveBytes.Pbkdf2(login.Password, salt, 600_000, HashAlgorithmName.SHA256, 32));
-            return user != null && CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(user.Hash)) ? Session(user) : null;
+            if(user==null || !CryptographicOperations.FixedTimeEquals(hash,Convert.FromHexString(user.Hash))) return Results.Unauthorized();
+            await gate.WaitAsync();
+            try
+            {
+                var current=Get(user.Id);
+                if(current.Hash!=user.Hash || current.Name!=user.Name) return Results.Unauthorized();
+                if(current.Control is {Blocked:true} control)
+                {
+                    var until=control.Until is {} time ? "до "+time.UtcDateTime.ToString("dd.MM.yyyy HH:mm")+" UTC" : "до ручной разблокировки";
+                    return Results.Json(new {error=$"Вход в Starlight заблокирован {until}. Причина — {control.BanReason}"},statusCode:403);
+                }
+                return Results.Ok(Session(current));
+            }
+            finally {gate.Release();}
         }
         public User[] Outgoing(string id) => Volatile.Read(ref users).Values.Where(u => u.Requests.Contains(id) && !u.Friends.Contains(id)).ToArray();
         public SocialUser[] Search(string from, string prefix)
