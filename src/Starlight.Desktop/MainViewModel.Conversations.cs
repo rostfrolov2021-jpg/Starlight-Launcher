@@ -30,6 +30,7 @@ public sealed partial class MainViewModel
     }
     private void AccountChanged()
     {
+        if(mailAccount!=social.Session?.Id) { mailAccount=social.Session?.Id; ClearMail(); }
         _ = RefreshWalletAsync();
         if (SignedIn && social.Session != chatUser)
         {

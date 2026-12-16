@@ -14,6 +14,11 @@ jobs:
       - run: dotnet restore Starlight.sln
       - run: dotnet build Starlight.sln -c Release --no-restore
       - run: dotnet tests/Starlight.Tests/bin/Release/net8.0/Starlight.Tests.dll
+      - name: Email sign-in and recovery with isolated inbox
+        run: |
+          dotnet build tests/MailTests/MailTests.csproj -c Release -m:1
+          dotnet tests/MailTests/bin/Release/net8.0/MailTests.dll
+          node tests/MailTests/script.cjs
       - name: Verify live Russian and English UI
         if: runner.os == 'Windows'
         shell: pwsh

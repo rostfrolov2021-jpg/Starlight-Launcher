@@ -66,6 +66,37 @@ public sealed class SocialClient(HttpClient http) : IAsyncDisposable
         Session = await response.Content.ReadFromJsonAsync<SocialSession>(ct) ?? throw new InvalidDataException();
         await OpenHubAsync(uri, register, ct);
     }
+    public async Task MailAsync(string url,string purpose,string id,string email,string? password,string? code,CancellationToken ct)
+    {
+        bool link=purpose=="link", verify=code!=null;
+        if(link && (!Connected || Session==null || BaseUri==null)) throw new InvalidOperationException("Войдите в Starlight.");
+        var uri=link?BaseUri!:ApiClient.ServiceUri(url);
+        if(!link && !Guid.TryParse(id.Trim(),out _)) throw new ArgumentException("Введите ID из профиля Starlight.");
+        if(verify && (code!.Trim().Length!=6 || !code.Trim().All(char.IsAsciiDigit))) throw new ArgumentException("Введите шесть цифр из письма.");
+        if(!link && !verify && !uri.IsLoopback) await WaitForServiceAsync(uri,ct);
+        using var req=new HttpRequestMessage(HttpMethod.Post,new Uri(uri,"auth/mail/"+(verify?"verify":"request")));
+        if(link) req.Headers.Authorization=new("Bearer",Session!.Token);
+        req.Content=JsonContent.Create(new {purpose,id=link?null:id.Trim(),email=email.Trim(),password=link&&!verify?password:null,code=code?.Trim()});
+        using var response=await http.SendAsync(req,ct);
+        if(!response.IsSuccessStatusCode)
+        {
+            string? message=null;
+            try { var error=await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+                if(error.TryGetProperty("error",out var text)) message=text.GetString(); } catch(JsonException) { }
+            throw new InvalidOperationException(message??(response.StatusCode==HttpStatusCode.TooManyRequests?
+                "Много попыток. Подождите минуту.":"Не удалось выполнить запрос. Проверьте подключение к серверу Starlight."));
+        }
+        if(!link && verify)
+        {
+            var session=await response.Content.ReadFromJsonAsync<SocialSession>(ct)??throw new InvalidDataException();
+            if(!Guid.TryParse(session.Id,out var actual) || actual!=Guid.Parse(id)) throw new InvalidDataException();
+            await DisconnectAsync();
+            BaseUri=uri;
+            Session=session;
+            await OpenHubAsync(uri,false,ct);
+        }
+    }
+
     private static HttpRequestMessage DeviceRequest(Uri uri, string route, string key, RememberedLogin? login = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(uri, route));

@@ -11,6 +11,12 @@ using Starlight.Server;
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 32 * 1024);
 builder.Services.AddSingleton<SocialStore>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<CodeMailer>();
+builder.Services.AddSingleton<ICodeMailer>(sp=>sp.GetRequiredService<CodeMailer>());
+builder.Services.AddHostedService(sp=>sp.GetRequiredService<CodeMailer>());
+builder.Services.AddHttpClient("codes", c=>c.Timeout=TimeSpan.FromSeconds(25)).RemoveAllLoggers()
+    .ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler {AllowAutoRedirect=false,UseCookies=false});
 builder.Services.AddSingleton<VoiceCalls>();
 builder.Services.AddHostedService(s => s.GetRequiredService<VoiceCalls>());
 builder.Services.AddCors(o => o.AddPolicy("website", p => p
@@ -31,6 +37,8 @@ builder.Services.AddRateLimiter(o => {
     o.AddPolicy("promo", context => RateLimitPartition.GetFixedWindowLimiter(
         context.RequestServices.GetRequiredService<SocialStore>().Authenticate(WebToken(context.Request))?.Id ?? "guest",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.AddPolicy("mail", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
@@ -58,6 +66,7 @@ app.MapClientApi();
 app.MapWallet();
 app.MapPromotions();
 app.MapPlayers();
+app.MapEmail();
 app.MapPost("/auth/register", async (SocialLogin login, SocialStore store) => {
     try { return Results.Ok(await store.RegisterAsync(login)); }
     catch (ArgumentException e) { return Results.BadRequest(new { error = e.Message }); }
@@ -69,7 +78,7 @@ static string WebToken(HttpRequest request)
     return value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? value[7..] : "";
 }
 app.MapGet("/auth/me", (HttpRequest request, SocialStore store) =>
-    store.Authenticate(WebToken(request)) is { } user ? Results.Ok(new { user.Id, user.Name, canGrant=SocialStore.CanGrant(user) }) : Results.Unauthorized()
+    store.Authenticate(WebToken(request)) is { } user ? Results.Ok(new { user.Id, user.Name, emailLinked=user.EmailDigest!=null, canGrant=SocialStore.CanGrant(user) }) : Results.Unauthorized()
 ).RequireCors("website");
 app.MapPost("/auth/logout", (HttpRequest request, SocialStore store) => {
     store.Revoke(WebToken(request));
@@ -92,7 +101,7 @@ app.Run();
 
 namespace Starlight.Server
 {
-    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null, Promotion[]? Promotions = null, PlayerControl? Control = null);
+    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null, Promotion[]? Promotions = null, PlayerControl? Control = null, string? EmailDigest = null);
     public sealed record DeviceHash(string Hash, DateTimeOffset Expires);
     public sealed partial class SocialStore
     {
@@ -101,7 +110,7 @@ namespace Starlight.Server
         private Dictionary<string, User> users = [];
         private readonly ConcurrentDictionary<string, (string Id, DateTimeOffset Expires)> tokens = new();
         public ConcurrentDictionary<string, Presence> Online { get; } = new();
-        public SocialStore(AccountStorage storage) { this.storage = storage; }
+        public SocialStore(AccountStorage storage, TimeProvider clock) { this.storage = storage; this.clock=clock; }
         public async Task InitializeAsync() => users = await storage.LoadAsync();
         public void Revoke(string token) => tokens.TryRemove(token, out _);
         public User? Authenticate(string token)

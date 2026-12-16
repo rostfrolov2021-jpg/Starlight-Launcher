@@ -347,7 +347,36 @@
           <Border Classes="card"><StackPanel Spacing="12">
             <TextBlock Text="Аккаунт Starlight" FontSize="20" FontWeight="SemiBold"/>
             <TextBlock Text="Один аккаунт для сайта, друзей, переписки и звонков. Ник — 3–24 латинские буквы, цифры или _. Пароль — от 12 символов." Classes="muted" TextWrapping="Wrap"/>
+            <TextBlock IsVisible="{Binding !SignedIn}" Text="{Binding [MailPass], Source={x:Static local:UiText.Current}}" Classes="label"/>
           <Border IsVisible="{Binding !SignedIn}"><Grid ColumnDefinitions="*,*,Auto,Auto"><TextBox Text="{Binding SocialName}" Watermark="{Binding [Text110], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><TextBox Grid.Column="1" Text="{Binding SocialPassword}" PasswordChar="●" Watermark="{Binding [Text194], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/><Button Grid.Column="2" Content="{Binding [Text039], Source={x:Static local:UiText.Current}}" Command="{Binding ConnectSocial}" Classes="primary" Margin="0,0,8,0"/><Button Grid.Column="3" Content="{Binding [Text230], Source={x:Static local:UiText.Current}}" Command="{Binding RegisterSocial}"/></Grid></Border>
+            <Expander IsVisible="{Binding !SignedIn}" Header="{Binding [MailLogin], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding [MailHelp], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" Classes="muted"/>
+                <TextBox Text="{Binding MailId}" Watermark="{Binding [MailID], Source={x:Static local:UiText.Current}}" MaxLength="36"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding MailAddress}" Watermark="{Binding [MailAddress], Source={x:Static local:UiText.Current}}" MaxLength="254" Margin="0,0,8,0"/>
+                  <Button Grid.Column="1" Content="{Binding [MailSend], Source={x:Static local:UiText.Current}}" Command="{Binding RequestMail}"/>
+                </Grid>
+                <Grid IsVisible="{Binding MailRequested}" ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding MailDigits}" Watermark="{Binding [MailDigits], Source={x:Static local:UiText.Current}}" MaxLength="6" Margin="0,0,8,0"/>
+                  <Button Grid.Column="1" Content="{Binding [Text039], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding VerifyMail}"/>
+                </Grid>
+              </StackPanel>
+            </Expander>
+            <Expander IsVisible="{Binding SignedIn}" Header="{Binding [MailLink], Source={x:Static local:UiText.Current}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding [MailLinkHelp], Source={x:Static local:UiText.Current}}" TextWrapping="Wrap" Classes="muted"/>
+                <TextBox Text="{Binding MailPassword}" PasswordChar="●" Watermark="{Binding [MailSecret], Source={x:Static local:UiText.Current}}" MaxLength="256"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding MailAddress}" Watermark="{Binding [MailAddress], Source={x:Static local:UiText.Current}}" MaxLength="254" Margin="0,0,8,0"/>
+                  <Button Grid.Column="1" Content="{Binding [MailSend], Source={x:Static local:UiText.Current}}" Command="{Binding RequestMail}"/>
+                </Grid>
+                <Grid IsVisible="{Binding MailRequested}" ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding MailDigits}" Watermark="{Binding [MailDigits], Source={x:Static local:UiText.Current}}" MaxLength="6" Margin="0,0,8,0"/>
+                  <Button Grid.Column="1" Content="{Binding [MailConfirm], Source={x:Static local:UiText.Current}}" Classes="primary" Command="{Binding VerifyMail}"/>
+                </Grid>
+              </StackPanel>
+            </Expander>
             <StackPanel IsVisible="{Binding !SignedIn}" Spacing="8">
               <Button IsVisible="{Binding HasOwnerLogin}" Content="{Binding [OwnerLogin], Source={x:Static local:UiText.Current}}" Command="{Binding OwnerLogin}"/>
               <CheckBox IsChecked="{Binding RememberLogin}" IsVisible="{Binding CanRememberLogin}" Content="Запомнить вход на этом ПК на 90 дней"/>

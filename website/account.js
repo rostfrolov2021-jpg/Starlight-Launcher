@@ -12,7 +12,7 @@
     el("mode").textContent = create ? "Уже есть аккаунт? Войти" : "Создать аккаунт";
     el("hint").textContent = create ? "Ник — от 3 до 24 латинских букв, цифр или _. Пароль — от 12 символов." :
       "Используйте тот же ник и пароль, что в настройках лаунчера.";
-    el("forgot").hidden=create;
+    el("lost").hidden=el("forgot").hidden=create;
     el("repeat-label").hidden = !create;
     el("repeat").disabled = !create;
     el("repeat").required = create;
@@ -21,7 +21,18 @@
     el("pass").value = el("repeat").value = "";
     info("");
   }
+  let activeProfile=null, linking=false, checking=false;
+  function clearMail(){
+    el("mail").hidden=true;
+    el("mail").reset();
+    el("email").readOnly=false;
+    for(const field of ["current","digits","next","next-again"]) el(field).value="";
+  }
   function profile(user) {
+    clearMail();
+    activeProfile=user;
+    el("link").hidden=!user || user.canGrant!==false || !!user.emailLinked;
+    el("linked").hidden=!user?.emailLinked;
     el("recovery").hidden=true;
     el("recovery").reset();
     el("pair").hidden = true;
@@ -52,7 +63,7 @@
     }
     if (res.status === 429) throw new Error("Много попыток. Подождите минуту.");
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || "Сервис временно недоступен.");
-    return res.status === 204 ? null : res.json();
+    return res.status === 204 || res.status === 202 ? null : res.json();
   }
   async function run(action) {
     if (busy) return;
@@ -72,7 +83,7 @@
     else el("name").focus();
   };
   el("close").onclick = () => dialog.close();
-  dialog.onclose = () => { el("secret").value=""; if(!token) profile(null); el("pass").value = el("repeat").value = ""; if (!busy) info(""); };
+  dialog.onclose = () => { el("secret").value=""; if(!el("mail").hidden) profile(activeProfile); if(!token) profile(null); el("pass").value = el("repeat").value = ""; if (!busy) info(""); };
   el("mode").onclick = () => mode(!register);
   el("form").onsubmit = event => {
     event.preventDefault();
@@ -84,10 +95,65 @@
       token = session.token;
       profile(session);
       const me=await request("me","GET",null,token);
+      profile(me);
       await authorize(me);
       if(!token)return;
       info(register ? "Аккаунт создан. Вы вошли в Starlight." : "Вы вошли в Starlight.");
       el("copy").focus();
+    });
+  };
+  function mailStep(second){
+    checking=second;
+    el("verify").hidden=el("resend").hidden=!second;
+    el("change").hidden=linking || !second;
+    el("email").readOnly=second;
+    el("current-label").hidden=!linking || second;
+    el("current").required=linking && !second;
+    el("digits").required=second;
+    el("next").required=el("next-again").required=second && !linking;
+    el("send").textContent=second?(linking?"Привязать почту":"Сменить пароль"):"Получить код";
+    el("mail-tip").textContent=second?"Код действует 10 минут. Проверьте папку «Спам». Новый код можно запросить через минуту.":
+      linking?"Введите пароль Starlight и адрес, на который будут приходить коды. Один адрес можно привязать к одному аккаунту.":
+      "Укажите почту, которую ранее привязали к аккаунту Starlight. Если почта не привязана, обратитесь к администратору.";
+    (second?el("digits"):el("email")).focus();
+  }
+  function openMail(link){
+    linking=link;
+    clearMail();
+    el("pass").value="";
+    el("form").hidden=el("profile").hidden=true;
+    el("mail").hidden=false;
+    el("title").textContent=link?"Привязать почту":"Забыли пароль?";
+    info(""); mailStep(false);
+  }
+  el("lost").onclick=()=>openMail(false);
+  el("link").onclick=()=>openMail(true);
+  el("resend").onclick=()=>{const email=el("email").value;openMail(linking);el("email").value=email;};
+  el("cancel").onclick=()=>{profile(activeProfile);info("");};
+  el("mail").onsubmit=event=>{
+    event.preventDefault();
+    const email=el("email").value.trim(), purpose=linking?"link":"reset";
+    const args={email,purpose};
+    if(checking){
+      args.code=el("digits").value.trim();
+      if(!linking){
+        args.password=el("next").value;
+        if(args.password!==el("next-again").value)return info("Пароли не совпадают.");
+      }
+    } else if(linking) args.password=el("current").value;
+    const wasChecking=checking, account=activeProfile;
+    run(async()=>{
+      await request("mail/"+(wasChecking?"verify":"request"),"POST",args,linking?token:undefined);
+      if(account!==activeProfile || el("mail").hidden)return;
+      if(!wasChecking){
+        el("current").value="";
+        mailStep(true);
+        info(linking?"Если адрес свободен, на него придёт код.":"Если почта привязана, на неё придёт код.");
+      }else if(linking){
+        profile({...account,emailLinked:true});info("Почта привязана.");
+      }else{
+        profile(null);info("Пароль изменён. Войдите с новым паролем.");
+      }
     });
   };
   el("forgot").onclick=()=>{

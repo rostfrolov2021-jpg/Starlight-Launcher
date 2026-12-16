@@ -11,9 +11,9 @@
   <meta property="og:image" content="https://rostfrolov2021-jpg.github.io/Starlight-Launcher/assets/starlight.png">
   <link rel="icon" type="image/png" href="assets/starlight.png">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="account.css?v=161a">
-  <script defer src="players.js?v=161a"></script>
-  <script defer src="account.js?v=161a"></script>
+  <link rel="stylesheet" href="account.css?v=162">
+  <script defer src="players.js?v=162"></script>
+  <script defer src="account.js?v=162"></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержимому</a>
@@ -35,6 +35,21 @@
       <button class="account-primary">Открыть панель</button>
       <button type="button" id="account-normal">Войти по паролю</button>
     </form>
+    <form id="account-mail" hidden method="post">
+      <p id="account-mail-tip"></p>
+      <label>Электронная почта<input id="account-email" type="email" required autocomplete="email" maxlength="254"></label>
+      <label id="account-current-label">Текущий пароль Starlight<input id="account-current" type="password" autocomplete="current-password" maxlength="256"></label>
+      <div id="account-verify" hidden>
+        <label>Код из письма<input id="account-digits" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 цифр"></label>
+        <div id="account-change" hidden>
+          <label>Новый пароль<input id="account-next" type="password" autocomplete="new-password" minlength="12" maxlength="256"></label>
+          <label>Повторите пароль<input id="account-next-again" type="password" autocomplete="new-password" minlength="12" maxlength="256"></label>
+        </div>
+      </div>
+      <button class="account-primary" id="account-send">Получить код</button>
+      <button type="button" id="account-resend" hidden>Запросить ещё раз</button>
+      <button type="button" id="account-cancel">Назад</button>
+    </form>
     <form id="account-recovery" hidden method="post">
       <label>ID аккаунта<input id="account-reset-id" required maxlength="36" autocomplete="off"></label>
       <label>Одноразовый код от администратора<input id="account-reset-code" type="password" autocomplete="one-time-code" minlength="32" maxlength="32" required></label>
@@ -49,13 +64,16 @@
       <label id="account-repeat-label" hidden>Повторите пароль<input id="account-repeat" disabled type="password" maxlength="256" autocomplete="new-password"></label>
       <p id="account-hint">Используйте тот же ник и пароль, что в настройках лаунчера.</p>
       <button class="account-primary" id="account-submit">Войти</button>
-      <button type="button" id="account-forgot">Есть код сброса пароля?</button>
+      <button type="button" id="account-lost">Забыли пароль?</button>
+      <button type="button" id="account-forgot">Есть код от администратора?</button>
       <button type="button" id="account-mode">Создать аккаунт</button>
     </form>
     <div id="account-profile" hidden>
       <label>Ваш ID для друзей<input id="account-id" readonly></label>
       <p>В лаунчере откройте «Настройки → Аккаунт Starlight» и войдите с тем же ником. Друзья смогут найти вас по нику или ID.</p>
       <button type="button" class="account-primary" id="account-copy">Скопировать ID</button>
+      <button type="button" id="account-link" hidden>Привязать почту</button>
+      <p id="account-linked" hidden>Почта привязана. Для входа по коду в лаунчере используйте ID и этот адрес.</p>
       <button type="button" id="account-manage" hidden>Открыть панель</button>
       <button type="button" id="account-logout">Выйти</button>
     </div>
@@ -92,6 +110,7 @@
       <div class="section-heading split"><div><p class="eyebrow">ЧТО НОВОГО</p><h2>Дальше — больше.</h2></div><p>Планируем чаще выпускать небольшие обновления: исправлять ошибки и делать Starlight удобнее.</p></div>
       <div class="table-scroll"><table><caption class="sr-only">Выпуски и ориентировочный план обновлений</caption><thead><tr><th scope="col">Выпуск</th><th scope="col">Когда</th><th scope="col">Что внутри</th><th scope="col">Статус</th></tr></thead><tbody>
         <tr><th scope="row">Starlight для Android · preview</th><td>13 декабря 2026</td><td>Сборка 9934855. Добавлена Java 25 для Minecraft 26.3. Исправлен выбор Java при смене сборки. Запуск 26.3 через SDL3 пока экспериментальный.</td><td><span class="badge released">Вышло</span></td></tr>
+        <tr><th scope="row">Starlight 1.6.2 / Windows</th><td>16 декабря 2026</td><td>Вход по ID и восстановление пароля после подключения почты на сервере</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.6.2">К выпуску</a></td></tr>
         <tr><th scope="row">Starlight 1.6.1 / Windows</th><td>16 декабря 2026</td><td>Показ отдельного окна и промокоды в магазине</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.6.1">К выпуску</a></td></tr>
         <tr><th scope="row">Starlight 1.6.0 / Windows</th><td>15 декабря 2026</td><td>История чатов, группы и кланы, показ экрана и ресурспаки</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.6.0">К выпуску</a></td></tr>
         <tr><th scope="row">Starlight 1.5.3 / Windows</th><td>14 декабря 2026</td><td>Баланс рубинов в аккаунте Starlight</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.5.3">К выпуску</a></td></tr>

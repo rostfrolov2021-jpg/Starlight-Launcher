@@ -171,6 +171,8 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         StopServer = Command("Остановка сервера", Work.Server | Work.Sharing, async ct => { await StopSharingAsync(ct); if (serverProcess is { HasExited: false }) await ServerService.StopAsync(serverProcess, ct); });
         ShareServer = Command("Приглашение", Work.Server | Work.Sharing | Work.Game, ShareServerAsync); StopSharing = Command("Закрытие приглашения", Work.Sharing, StopSharingAsync);
         SaveSettings = Command("Сохранение настроек", Work.Settings, SaveSettingsAsync);
+        RequestMail = SocialCommand(ct => MailStepAsync(false,ct));
+        VerifyMail = SocialCommand(ct => MailStepAsync(true,ct));
         ConnectSocial = SocialCommand(ct => ConnectAsync(false, ct)); RegisterSocial = SocialCommand(ct => ConnectAsync(true, ct));
         AddFriend = SocialCommand(async ct => { await social.RequestFriendAsync(SelectedSearchUser?.Id ?? FriendName, ct); FriendName = ""; await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Заявка отправлена. Друг увидит её после входа в этот же сервис."); });
         AcceptFriend = SocialCommand(async ct => { var friend = RequireFriend(); if (!friend.Pending) throw new InvalidOperationException(UiText.T("Выберите входящую заявку.")); await social.RequireHub().InvokeAsync("AcceptFriend", friend.Id, ct); await LoadFriendsAsync(ct); FriendActionStatus = UiText.T("Друг добавлен. Теперь можно общаться."); });
@@ -280,13 +282,20 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
         await writingCalls;
         ClearConversations();
         SocialStatus = register ? UiText.T("Создаю аккаунт Starlight…") : UiText.T("Подключаю аккаунт Starlight…");
-        try { await EnsureSocialServiceAsync(ct); social.NatPort = (int)NatPort; await social.ConnectAsync(SocialUrl, SocialName, SocialPassword, register, ct); SocialStatus = $"Вход выполнен · {social.Session!.Name}";
+        try { await EnsureSocialServiceAsync(ct); social.NatPort = (int)NatPort; await social.ConnectAsync(SocialUrl, SocialName, SocialPassword, register, ct);
+            await FinishSignInAsync(ct); }
+        catch (Exception e) { SocialStatus = e is OperationCanceledException ? UiText.T("Подключение отменено") : e.Message; throw; }
+    }
+    private async Task FinishSignInAsync(CancellationToken ct)
+    {
+            SocialName=social.Session!.Name;
+            this.RaisePropertyChanged(nameof(SocialName));
+            SocialStatus = $"Вход выполнен · {social.Session!.Name}";
             SocialPassword = ""; this.RaisePropertyChanged(nameof(SocialPassword));
             AccountChanged(); LoadCalls();
             try { await SaveDeviceAsync(ct); }
             catch (Exception) when (!ct.IsCancellationRequested) { SocialStatus = "Вход выполнен, но его не удалось сохранить на этом компьютере."; }
-            await LoadFriendsAsync(ct); }
-        catch (Exception e) { SocialStatus = e is OperationCanceledException ? UiText.T("Подключение отменено") : e.Message; throw; }
+            await LoadFriendsAsync(ct);
     }
     private async Task LoadFriendsAsync(CancellationToken ct)
     {

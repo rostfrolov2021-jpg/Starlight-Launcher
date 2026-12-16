@@ -1323,5 +1323,22 @@
   "HeadSub": {"ru":"Библиотека","en":"Library"},
   "ServerHint": {"ru":"Значок в лаунчере","en":"Launcher icon"},
   "ShopInside": {"ru":"Демонстрация","en":"Preview"},
-  "BuyAgain": {"ru":"В коллекции","en":"Owned"}
+  "BuyAgain": {"ru":"В коллекции","en":"Owned"},
+  "MailPass": {"ru":"Вход по нику и паролю","en":"Sign in with username and password"},
+  "MailLogin": {"ru":"Войти по ID и почте","en":"Sign in with ID and email"},
+  "MailLink": {"ru":"Привязать почту","en":"Link email"},
+  "MailHelp": {"ru":"Сначала привяжите почту в профиле. Для входа укажите ID Starlight и тот же адрес.","en":"Link your email in your profile first. Enter your Starlight ID and the same address."},
+  "MailLinkHelp": {"ru":"Введите текущий пароль Starlight и почту для входа и восстановления пароля. Один адрес можно привязать к одному аккаунту.","en":"Enter your current Starlight password and an email for sign-in and recovery. Each address can be linked to one account."},
+  "MailID": {"ru":"ID аккаунта Starlight","en":"Starlight account ID"},
+  "MailAddress": {"ru":"Электронная почта","en":"Email address"},
+  "MailSecret": {"ru":"Пароль Starlight","en":"Starlight password"},
+  "MailSend": {"ru":"Получить код","en":"Send code"},
+  "MailDigits": {"ru":"6 цифр из письма","en":"6-digit email code"},
+  "MailConfirm": {"ru":"Подтвердить","en":"Confirm"},
+  "MailChecking": {"ru":"Проверяем код…","en":"Checking code…"},
+  "MailSending": {"ru":"Запрашиваем код…","en":"Requesting code…"},
+  "MailSentLink": {"ru":"Если адрес свободен, код придёт в течение нескольких минут. Срок действия — 10 минут. Повторный запрос через минуту.","en":"If the address is available, a code will arrive shortly. It expires in 10 minutes. Retry in one minute."},
+  "MailSent": {"ru":"Если ID и почта совпадают, проверьте входящие и спам. Код действует 10 минут. Повторный запрос через минуту.","en":"If the ID and email match, check your inbox and spam. The code expires in 10 minutes. Retry in one minute."},
+  "MailLinked": {"ru":"Почта привязана. Теперь можно входить по ID и восстанавливать пароль на сайте.","en":"Email linked. You can now sign in with your ID and reset your password on the website."},
+  "MailOff": {"ru":"Отправка писем пока не подключена. Используйте вход по паролю или код администратора для сброса.","en":"Email is not configured yet. Sign in with your password or reset it with an administrator code."}
 }

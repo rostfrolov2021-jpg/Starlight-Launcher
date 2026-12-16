@@ -33,6 +33,7 @@ public sealed partial class SocialStore
     }
     private void DisconnectPlayer(string id)
     {
+        InvalidateCodes(id);
         var revoked=tokens.Where(x=>x.Value.Id==id).Select(x=>x.Key).ToHashSet();
         foreach(var token in revoked) tokens.TryRemove(token,out _);
         foreach(var entry in streams)
@@ -187,16 +188,23 @@ public sealed partial class SocialStore
                 CanGrant(user) || user.Control is not {Blocked:false,ResetHash:{} digest,ResetUntil:{} expires} control ||
                 expires<=DateTimeOffset.UtcNow || Digest(Normalize(input.Code))!=digest)
                 return Error("Проверьте ID и одноразовый код. Возможно, срок истёк.");
-            var salt=RandomNumberGenerator.GetBytes(32);
-            var hash=await Task.Run(()=>Rfc2898DeriveBytes.Pbkdf2(input.Password,salt,600_000,HashAlgorithmName.SHA256,32));
-            var done=new ActionLog(Guid.NewGuid(),user.Id,DateTimeOffset.UtcNow,"password","Игрок сменил пароль");
-            var next=user with {Devices=[],Salt=Convert.ToHexString(salt),Hash=Convert.ToHexString(hash),
-                Control=control with {ResetHash=null,ResetUntil=null,History=[..control.History??[],done]}};
-            await SaveAsync(new(users){[user.Id]=next});
-            DisconnectPlayer(user.Id);
-            return Results.NoContent();
+            return await ReplacePasswordAsync(user,input.Password);
         }
         finally {gate.Release();}
+    }
+
+    // Called under gate after validating a single-use administrator or email code.
+    private async Task<IResult> ReplacePasswordAsync(User user, string password)
+    {
+        var control=user.Control??new();
+        var salt=RandomNumberGenerator.GetBytes(32);
+        var hash=await Task.Run(()=>Rfc2898DeriveBytes.Pbkdf2(password,salt,600_000,HashAlgorithmName.SHA256,32));
+        var done=new ActionLog(Guid.NewGuid(),user.Id,DateTimeOffset.UtcNow,"password","Игрок сменил пароль");
+        var next=user with {Devices=[],Salt=Convert.ToHexString(salt),Hash=Convert.ToHexString(hash),
+            Control=control with {ResetHash=null,ResetUntil=null,History=[..control.History??[],done]}};
+        await SaveAsync(new(users){[user.Id]=next});
+        DisconnectPlayer(user.Id);
+        return Results.NoContent();
     }
 }
 
