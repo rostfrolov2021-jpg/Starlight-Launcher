@@ -49,7 +49,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public ServerKind[] ServerKinds { get; } = Enum.GetValues<ServerKind>();
     public string[] Sources => [UiText.T("Все"), "Modrinth", "CurseForge"];
     private int page;
-    public int Page { get => page; set { this.RaiseAndSetIfChanged(ref page, value); this.RaisePropertyChanged(nameof(IsLibrary)); this.RaisePropertyChanged(nameof(IsMods)); this.RaisePropertyChanged(nameof(IsResources)); if (IsResources) RefreshResources(); this.RaisePropertyChanged(nameof(IsServers)); this.RaisePropertyChanged(nameof(IsSocial)); this.RaisePropertyChanged(nameof(IsAccounts)); this.RaisePropertyChanged(nameof(IsSettings)); this.RaisePropertyChanged(nameof(IsLogs)); this.RaisePropertyChanged(nameof(IsCatalog)); this.RaisePropertyChanged(nameof(IsUpdates)); this.RaisePropertyChanged(nameof(IsShop)); if (IsShop) _ = RefreshWalletAsync(); } }
+    public int Page { get => page; set { this.RaiseAndSetIfChanged(ref page, value); this.RaisePropertyChanged(nameof(IsLibrary)); this.RaisePropertyChanged(nameof(IsMods)); this.RaisePropertyChanged(nameof(IsResources)); if (IsResources) RefreshResources(); this.RaisePropertyChanged(nameof(IsServers)); RefreshPlugins(); this.RaisePropertyChanged(nameof(IsSocial)); this.RaisePropertyChanged(nameof(IsAccounts)); this.RaisePropertyChanged(nameof(IsSettings)); this.RaisePropertyChanged(nameof(IsLogs)); this.RaisePropertyChanged(nameof(IsCatalog)); this.RaisePropertyChanged(nameof(IsUpdates)); this.RaisePropertyChanged(nameof(IsShop)); if (IsShop) _ = RefreshWalletAsync(); } }
     public bool IsLibrary => Page == 0; public bool IsMods => Page == 1; public bool IsServers => Page == 2; public bool IsSocial => Page == 3; public bool IsAccounts => Page == 4; public bool IsSettings => Page == 5; public bool IsLogs => Page == 6;
     private string status = UiText.T("Добро пожаловать в Starlight");
     public string Status { get => UiText.T(status); set => this.RaiseAndSetIfChanged(ref status, value); }
@@ -69,7 +69,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     private ModProject? selectedResult;
     public ModProject? SelectedResult { get => selectedResult; set => this.RaiseAndSetIfChanged(ref selectedResult, value); }
     private LocalServer? selectedServer;
-    public LocalServer? SelectedServer { get => selectedServer; set { this.RaiseAndSetIfChanged(ref selectedServer, value); this.RaisePropertyChanged(nameof(HasSelectedServer)); this.RaisePropertyChanged(nameof(InviteHint)); ReadServerPanel(); } }
+    public LocalServer? SelectedServer { get => selectedServer; set { this.RaiseAndSetIfChanged(ref selectedServer, value); this.RaisePropertyChanged(nameof(HasSelectedServer)); this.RaisePropertyChanged(nameof(InviteHint)); ReadServerPanel(); RefreshPlugins(); } }
     private Friend? selectedFriend;
     public Friend? SelectedFriend { get => selectedFriend; set { this.RaiseAndSetIfChanged(ref selectedFriend, value); ShowConversation(); } }
     private string chat = UiText.T("Сообщения видны только участникам беседы и не сохраняются сервером.");
@@ -143,8 +143,8 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public MainViewModel()
     {
         UiText.Current.LanguageChanged += OnUiLanguageChanged;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.1");
-        var downloads = new Downloads(http); InitializeResources(downloads); instances = new(paths); var java = new JavaService(paths, downloads);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.6.3 (+https://github.com/rostfrolov2021-jpg/Starlight-Launcher)");
+        var downloads = new Downloads(http); InitializeResources(downloads); InitializePlugins(downloads); instances = new(paths); var java = new JavaService(paths, downloads);
         game = new(paths, downloads, java, instances); servers = new(paths, downloads, game, java); mods = new(paths, downloads);
         auth = new(http); vault = new(paths); social = new(AccountHttp);
         InitializeDistribution(downloads); InitializeServerPanel(); InitializeSocialPanel();
@@ -273,7 +273,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     }
     private void ApplyUserAgent()
     {
-        http.DefaultRequestHeaders.UserAgent.Clear(); http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.1");
+        http.DefaultRequestHeaders.UserAgent.Clear(); http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.6.3 (+https://github.com/rostfrolov2021-jpg/Starlight-Launcher)");
         if (Uri.TryCreate(Contact, UriKind.Absolute, out var uri) && uri.Scheme == "https") http.DefaultRequestHeaders.UserAgent.ParseAdd("(" + uri.AbsoluteUri + ")");
     }
     private async Task ConnectAsync(bool register, CancellationToken ct)

@@ -34,7 +34,7 @@ public sealed partial class MainViewModel
         RefreshStudio();
         this.RaisePropertyChanged(nameof(LimitText)); this.RaisePropertyChanged(nameof(ChatTitle));
         // Refresh computed labels without replacing profiles, conversations or game logs.
-        foreach (var name in new[] { nameof(InstanceInfo), nameof(CoreHint), nameof(ServerAddresses), nameof(SocialIdentity), nameof(SocialScope),
+        foreach (var name in new[] { nameof(InstanceInfo), nameof(CoreHint), nameof(PluginTarget), nameof(PluginToggleText), nameof(ServerAddresses), nameof(SocialIdentity), nameof(SocialScope),
             nameof(Status), nameof(SocialStatus), nameof(VoiceStatus), nameof(PackSummary), nameof(ServiceStatus), nameof(UpdateStatus),
             nameof(LoginHint), nameof(FriendSearchStatus), nameof(FriendActionStatus), nameof(ServerState), nameof(ServerOptionsStatus) })
             this.RaisePropertyChanged(name);

@@ -122,6 +122,33 @@ public sealed partial class MainWindow : Window
                     }
                     model.Page = 5;
                 }
+                if(Environment.GetEnvironmentVariable("STARLIGHT_PLUGIN_SMOKE")=="1")
+                {
+                    Width=1050;
+                    var sample=new Starlight.Domain.LocalServer(Guid.NewGuid(),"Test Paper","1.21.4",Starlight.Domain.ServerKind.Paper);
+                    var dir=new Starlight.Infrastructure.PathService(Environment.GetEnvironmentVariable("STARLIGHT_HOME"));
+                    Directory.CreateDirectory(dir.Server(sample.Id));
+                    model.Servers.Add(sample);
+                    model.SelectedServer=sample;
+                    model.Page=2;
+                    model.ServerTab=3;
+                    await Task.Delay(250);
+                    for(int i=0;i<70 && model.PluginResults.Count==0;i++) await Task.Delay(300);
+                    if(model.PluginResults.Count==0) throw new Exception("Empty catalog: "+model.PluginSearchNote);
+                    await Task.Delay(750);
+                    using var frame=new RenderTargetBitmap(new PixelSize((int)Bounds.Width,(int)Bounds.Height),new Vector(96,96));
+                    frame.Render(this);frame.Save(Path.Combine(localeDirectory,"plugins.png"));
+                    var testFolder=Path.Combine(dir.Server(sample.Id),"plugins");
+                    Directory.CreateDirectory(testFolder);
+                    File.WriteAllText(Path.Combine(testFolder,"Example.jar.disabled"),"");
+                    model.PluginTab=1;
+                    model.InstalledPlugin=model.InstalledPlugins.Single();
+                    await Task.Delay(350);
+                    if(!this.GetVisualDescendants().OfType<Button>().Any(b=>b.IsEffectivelyVisible && b.Command==model.OpenPluginsFolder))
+                        throw new Exception("Plugin controls missing");
+                    if(model.PluginToggleText!=UiText.Current["PlEnable"])throw new Exception("Wrong plugin state");
+                    frame.Render(this);frame.Save(Path.Combine(localeDirectory,"installed.png"));
+                }
                 await File.WriteAllTextAsync(Path.Combine(localeDirectory, "result.txt"), "PASS English/Russian navigation, zero balance, packs, prices and contact dialogs");
                 Close(); return;
             }

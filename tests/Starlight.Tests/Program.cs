@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Starlight.Domain;
 using Starlight.Infrastructure;
 
+if(args.FirstOrDefault()=="--plugin-smoke"){await PluginTests.RunAsync(Path.GetFullPath("artifacts/tests"),true);return;}
 if (args.FirstOrDefault() is "--core-metadata" or "--core-smoke") { await ServerPanelTests.CoreAsync(args); return; }
 if (args.FirstOrDefault() == "--social-resume")
 {
@@ -112,6 +113,7 @@ var decoded = new short[960]; Check(OpusDecoder.Create(48000, 1).Decode(bytes, 0
 
 passed += await DistributionTests.RunAsync(root);
 passed += await ServerPanelTests.RunAsync(root);
+passed += await PluginTests.RunAsync(root);
 passed += await FriendAndArchiveTests.RunAsync(root);
 passed += await MultiplayerTests.RunAsync(root);
 if (args.Contains("--online"))
