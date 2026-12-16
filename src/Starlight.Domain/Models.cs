@@ -66,6 +66,10 @@ public interface IModProvider
     Task<ModFile> ResolveAsync(string projectId, string? versionId, Instance instance, CancellationToken ct);
 }
 
-public sealed record WalletState(string Balance, bool CanGrant);
+public sealed record ShopBenefits(int Discount=0, int Common=0, int Epic=0, int Legend=0);
+public sealed record WalletState(string Balance, bool CanGrant, ShopBenefits? Benefits=null);
+public sealed record PromoInput(string Code);
+public sealed record PromoReceipt(string Kind, int Amount, WalletState Wallet);
+public sealed record PanelCode(string Code);
 public sealed record RubyGrant(Guid RequestId, string Recipient, string Amount);
 public sealed record RubyReceipt(string Name, string Balance, bool Repeated);

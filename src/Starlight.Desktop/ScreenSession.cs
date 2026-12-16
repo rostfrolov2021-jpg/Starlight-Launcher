@@ -46,9 +46,12 @@ internal sealed class ScreenSession : IDisposable
             catch (Exception e) when (e is CryptographicException or ArgumentException or InvalidOperationException) { }
         });
     }
-    public void Start()
+    public string SourceName { get; private set; } = "";
+    private bool disposed;
+    public void Start(CaptureSource selected)
     {
-        if (Sharing || !OperatingSystem.IsWindows()) return;
+        if (disposed || Sharing || !OperatingSystem.IsWindows()) return;
+        SourceName=selected.Name;
         failure = null;
         var source = sending = new CancellationTokenSource();
         var ct = source.Token;
@@ -56,16 +59,14 @@ internal sealed class ScreenSession : IDisposable
             try
             {
                 using var cipher = new AesGcm(key,16);
-                while (!ct.IsCancellationRequested)
-                {
-                    var jpeg = DisplayCapture.Read();
+                await selected.RunAsync(async jpeg => {
                     var packet = new byte[28+jpeg.Length];
                     RandomNumberGenerator.Fill(packet.AsSpan(0,12));
                     cipher.Encrypt(packet.AsSpan(0,12), jpeg, packet.AsSpan(28), packet.AsSpan(12,16));
                     ct.ThrowIfCancellationRequested();
                     await hub.InvokeAsync("SendScreen",id,packet,ct);
-                    await Task.Delay(300,ct);
-                }
+                },ct);
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (sending==source) Stop(); });
             }
             catch (Exception) when (ct.IsCancellationRequested) { }
             catch (Exception)
@@ -92,6 +93,7 @@ internal sealed class ScreenSession : IDisposable
     }
     public void Dispose()
     {
+        disposed=true;
         Stop();
         subscription.Dispose();
         latest = null;
@@ -144,6 +146,10 @@ internal static class DisplayCapture
                 throw new IOException();
         }
         finally { DeleteObject(bitmap); DeleteDC(dc); ReleaseDC(0,desktop); }
+        return Encode(pixels);
+    }
+    public static byte[] Encode(SKBitmap pixels)
+    {
         foreach (int quality in new[]{64,42,22,10})
         {
             using var jpeg = pixels.Encode(SKEncodedImageFormat.Jpeg,quality);

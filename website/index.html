@@ -11,8 +11,8 @@
   <meta property="og:image" content="https://rostfrolov2021-jpg.github.io/Starlight-Launcher/assets/starlight.png">
   <link rel="icon" type="image/png" href="assets/starlight.png">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="account.css">
-  <script defer src="account.js"></script>
+  <link rel="stylesheet" href="account.css?v=161">
+  <script defer src="account.js?v=161"></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержимому</a>
@@ -28,6 +28,12 @@
     <button id="account-close" type="button" aria-label="Закрыть">×</button>
     <img src="assets/starlight.png" width="40" height="40" alt="">
     <h2 id="account-title">Вход в Starlight</h2>
+    <form id="account-pair" hidden autocomplete="off">
+      <label>Код из лаунчера<input id="account-secret" type="password" required maxlength="12" minlength="12" autocomplete="off" spellcheck="false"></label>
+      <p>В магазине откройте панель администратора. Код действует 90 секунд. Сессия управления промокодами длится до 20 минут.</p>
+      <button class="account-primary">Открыть панель</button>
+      <button type="button" id="account-normal">Войти по паролю</button>
+    </form>
     <form id="account-form" method="post">
       <label>Ник Starlight<input id="account-name" required autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" maxlength="24" title="От 3 до 24 латинских букв, цифр или _"></label>
       <label>Пароль<input id="account-pass" required type="password" maxlength="256" autocomplete="current-password"></label>
@@ -40,10 +46,14 @@
       <label>Ваш ID для друзей<input id="account-id" readonly></label>
       <p>В лаунчере откройте «Настройки → Аккаунт Starlight» и войдите с тем же ником. Друзья смогут найти вас по нику или ID.</p>
       <button type="button" class="account-primary" id="account-copy">Скопировать ID</button>
+      <button type="button" id="account-manage" hidden>Управлять промокодами</button>
       <button type="button" id="account-logout">Выйти</button>
     </div>
     <p id="account-info" role="status" aria-live="polite"></p>
   </dialog>
+  <div id="promo-top" class="promo-bar wrap" hidden>
+    <span>Панель администратора</span><a href="#promos">Промокоды ↓</a>
+  </div>
   <main id="main">
     <section class="hero wrap">
       <div class="hero-copy">
@@ -70,6 +80,7 @@
       <div class="section-heading split"><div><p class="eyebrow">ЧТО НОВОГО</p><h2>Дальше — больше.</h2></div><p>Планируем чаще выпускать небольшие обновления: исправлять ошибки и делать Starlight удобнее.</p></div>
       <div class="table-scroll"><table><caption class="sr-only">Выпуски и ориентировочный план обновлений</caption><thead><tr><th scope="col">Выпуск</th><th scope="col">Когда</th><th scope="col">Что внутри</th><th scope="col">Статус</th></tr></thead><tbody>
         <tr><th scope="row">Starlight для Android · preview</th><td>13 декабря 2026</td><td>Сборка 9934855. Добавлена Java 25 для Minecraft 26.3. Исправлен выбор Java при смене сборки. Запуск 26.3 через SDL3 пока экспериментальный.</td><td><span class="badge released">Вышло</span></td></tr>
+        <tr><th scope="row">Starlight 1.6.1 / Windows</th><td>16 декабря 2026</td><td>Показ отдельного окна и промокоды в магазине</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.6.1">К выпуску</a></td></tr>
         <tr><th scope="row">Starlight 1.6.0 / Windows</th><td>15 декабря 2026</td><td>История чатов, группы и кланы, показ экрана и ресурспаки</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.6.0">К выпуску</a></td></tr>
         <tr><th scope="row">Starlight 1.5.3 / Windows</th><td>14 декабря 2026</td><td>Баланс рубинов в аккаунте Starlight</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.5.3">К выпуску</a></td></tr>
         <tr><th scope="row">Starlight 1.5.2 / Windows</th><td>14 декабря 2026</td><td>Связь с администрацией через Discord и почту в магазине</td><td><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/tag/v1.5.2">К выпуску</a></td></tr>
@@ -95,6 +106,24 @@
       <details><summary>Можно подключаться к серверам?<span aria-hidden="true">+</span></summary><p>Да. Версия игры и моды должны подходить серверу. Серверы с проверкой лицензии требуют лицензионный аккаунт; offline-профиль его не заменяет. Вход Microsoft пока требует дополнительной настройки.</p></details>
     </div></section>
     <section class="about wrap"><div><p class="eyebrow">STARLIGHT COMPANY</p><h2>Сделано для твоих миров.</h2><p>Starlight Company — бренд проекта Starlight Launcher.<br>Развиваем приложение постепенно, с вниманием к повседневным мелочам.</p></div><a class="button light" href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/releases/latest/download/Starlight-Setup-win-x64.exe">Попробовать Starlight <span aria-hidden="true">↗</span></a></section>
+    <section id="promos" class="wrap" hidden aria-labelledby="promo-heading">
+      <div class="promo-heading"><div><p class="eyebrow">STARLIGHT · МАГАЗИН</p><h2 id="promo-heading">Промокоды</h2></div>
+        <button type="button" id="promo-refresh">Обновить список</button></div>
+      <form id="promo-create" autocomplete="off">
+        <label>Промокод<input name="code" pattern="[A-Za-z0-9_\-]{3,32}" placeholder="Например, STARLIGHT" required maxlength="32" spellcheck="false"></label>
+        <label>Что получит игрок<select name="kind">
+          <option value="rubies">Рубины</option><option value="discount">Скидка на сундуки</option>
+          <option value="common">Полярная ночь · шапка</option><option value="epic">Королевский · плащ</option>
+          <option value="legend">Звездопад · анимация</option>
+        </select></label>
+        <label><span id="promo-unit">Рубинов</span><input name="amount" type="number" value="3" required min="1" max="1000000"></label>
+        <label>Лимит активаций<input name="limit" type="number" value="0" required min="0" max="1000000"></label>
+        <button class="primary">Создать промокод</button>
+      </form>
+      <p class="promo-hint">0 означает отсутствие лимита. Каждый аккаунт может получить подарок один раз. Скидки действуют на витрине, сохраняется самая большая.</p>
+      <p id="promo-status" role="status"></p>
+      <div id="promo-items"></div>
+    </section>
   </main>
   <footer class="wrap footer"><a class="brand" href="#"><img src="assets/starlight.png" alt="" width="28" height="28"><span>Starlight</span></a><p>© 2026 Starlight Company<br><span>Независимый проект. Не связан с Mojang или Microsoft.</span></p><a href="https://github.com/rostfrolov2021-jpg/Starlight-Launcher/issues">Сообщить об ошибке ↗</a></footer>
 <script>

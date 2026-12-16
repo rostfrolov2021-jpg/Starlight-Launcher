@@ -21,7 +21,10 @@ internal sealed class CallWindow : Window
     private readonly IBrush accent = Brush.Parse("#68EABE"), idle = Brush.Parse("#453758");
     private byte[]? last;
     private Bitmap? bitmap;
-    private bool watching, asked;
+    private bool watching, asked, picking;
+    private string? pickerError;
+    private CaptureSource? selected;
+    private readonly Button choose = new();
     private static string L(string key) => UiText.Current[key];
     public CallWindow(MainViewModel model)
     {
@@ -37,18 +40,36 @@ internal sealed class CallWindow : Window
         speaker.Click += (_,_) => model.Deafened=!model.Deafened;
         share.Click += (_,_) => {
             if (model.Screen is not {} screen) return;
+            pickerError=null;
+            selected=null;
             if (screen.Sharing) screen.Stop(); else asked=true;
             Refresh();
         };
-        confirm.Content=L("CallConfirm"); cancel.Content=UiText.T("Отмена");
-        confirm.Click += (_,_) => { asked=false; model.Screen?.Start(); Refresh(); };
-        cancel.Click += (_,_) => { asked=false; Refresh(); };
+        choose.Content=L("ChooseWindow"); cancel.Content=UiText.T("Отмена");
+        choose.Click += async (_,_) => {
+            if (model.Screen is not {} screen || picking) return;
+            picking=true; selected=null; pickerError=null;
+            try
+            {
+                var source=await CaptureSource.PickAsync(TryGetPlatformHandle()!.Handle);
+                if (screen==model.Screen && asked && IsVisible) selected=source;
+            }
+            catch (Exception) { pickerError=L("PickerFailed"); }
+            finally { picking=false; Refresh(); }
+        };
+        confirm.Click += (_,_) => {
+            if (picking || !asked) return;
+            if (selected==null) { selected=CaptureSource.Monitor(); pickerError=null; }
+            else { model.Screen?.Start(selected); selected=null; asked=false; }
+            Refresh();
+        };
+        cancel.Click += (_,_) => { asked=false; selected=null; pickerError=null; Refresh(); };
         watch.Click += (_,_) => { watching=!watching; Refresh(); };
         selfCard=Participant(me); otherCard=Participant(peer);
         Grid.SetColumn(otherCard,2);
         var cards = new Grid { ColumnDefinitions=new ColumnDefinitions("*,10,*"), Children={selfCard,otherCard} };
         var actions = new WrapPanel();
-        foreach (var action in new[]{accept,mic,speaker,share,confirm,cancel,watch,end})
+        foreach (var action in new[]{accept,mic,speaker,share,choose,confirm,cancel,watch,end})
         {
             action.Margin=new Thickness(0,4,7,4);
             action.Padding=new Thickness(12,9);
@@ -95,12 +116,18 @@ internal sealed class CallWindow : Window
         bool sharing=screen?.Sharing==true;
         share.Content=L(sharing?"CallStop":"CallShare");
         share.Background=sharing?Brushes.Crimson:idle;
-        confirm.IsVisible=cancel.IsVisible=asked && active;
+        choose.IsVisible=confirm.IsVisible=cancel.IsVisible=asked && active;
+        if(asked && Height<450) Height=450;
+        choose.IsEnabled=confirm.IsEnabled=!picking;
+        confirm.Content=L(selected==null?"PrimaryMonitor":"StartShowing");
         var frame=screen?.Latest;
         watch.IsVisible=frame!=null;
         if (frame==null) watching=false;
         watch.Content=L(watching?"CallHide":"CallWatch");
-        note.Text=asked ? L("CallWarning") : sharing ? L("CallVisible") : screen?.Failure ?? (frame!=null ? L("CallShared") : "");
+        note.MaxLines=3;
+        note.TextTrimming=TextTrimming.CharacterEllipsis;
+        note.Text=asked ? pickerError ?? (selected==null ? L("ChooseSource") : L("ShareSelected")+"  ·  "+selected.Name)
+            : sharing ? L("SharingNow")+"  ·  "+screen!.SourceName : screen?.Failure ?? (frame!=null ? L("CallShared") : "");
         note.Foreground=sharing || asked ? Brushes.LightSalmon : Brushes.LightGray;
         viewer.IsVisible=watching;
         if (!watching) frame=null;

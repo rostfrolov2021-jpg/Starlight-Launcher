@@ -17,3 +17,31 @@
 #account #account-info:empty{display:none}
 @media(max-width:960px){.header nav{display:none}}
 @media(max-width:520px){.header{height:auto;flex-wrap:wrap;padding-block:14px}.account-actions{width:100%;justify-content:space-between}#account{padding:20px}}
+
+#promos[hidden], #promo-top[hidden], #account [hidden]{display:none!important}
+.promo-bar,.promo-heading,.promo-line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.promo-bar{border-radius:14px;background:var(--accent);padding:16px 22px;font-size:15px;font-weight:600}
+.promo-bar a{text-decoration:underline;text-underline-offset:4px}
+#promos{margin-block:40px 82px;scroll-margin-top:30px}
+#promos h2{margin:6px 0 0;font-size:clamp(32px,4vw,52px);letter-spacing:-.045em}
+#promos button{cursor:pointer;background:transparent;color:var(--ink);border:1px solid #afbcab;padding:12px 16px;border-radius:12px;font:inherit;font-weight:600;font-size:14px}
+#promos button:hover{background:var(--accent)}
+#promos button:disabled{opacity:.5;cursor:wait}
+#promo-create{background:var(--dark);padding:26px;border-radius:20px;margin-top:22px;display:grid;gap:14px;grid-template-columns:1.4fr 1.6fr .95fr 1fr auto;align-items:end;color:var(--paper)}
+#promo-create label{font-size:13px;line-height:1.5;min-width:0}
+#promo-create input,#promo-create select{border-radius:9px;width:100%;background:#304338;color:white;display:block;font:inherit;font-size:15px;padding:0 10px;border:1px solid #66776a;height:44px;margin-top:8px}
+#promo-create input::placeholder{color:#bbc5bc}
+#promo-create input[name=code]{text-transform:uppercase;font-family:monospace}
+#promo-create input:disabled{opacity:.65}
+#promos .primary{background:var(--accent);height:44px;border:0}
+#promos .primary:hover{background:#edffd1}
+.promo-hint,#promo-status,.promo-line small{color:var(--muted);font-size:14px;line-height:1.55}
+#promo-status{min-height:22px;color:var(--ink)}
+.promo-line{border-top:1px solid var(--line);padding:16px 0}
+.promo-line strong{font-family:monospace;font-size:18px;overflow-wrap:anywhere}
+.promo-line div:first-child{display:grid;gap:5px;flex:1;min-width:160px}
+.promo-line div:last-child{display:flex;gap:8px}
+#promos .remove{color:#8c362c}
+#promos .remove:hover{background:#f6ded5}
+@media(max-width:950px){#promo-create{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){#promo-create{grid-template-columns:1fr;padding:18px}.promo-bar{font-size:13px}}

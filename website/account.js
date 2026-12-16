@@ -21,12 +21,13 @@
     info("");
   }
   function profile(user) {
+    el("pair").hidden = true;
     el("form").hidden = !!user;
     el("profile").hidden = !user;
     el("id").value = user?.id || "";
     el("open").textContent = user?.name || "Войти";
     if (user) el("title").textContent = user.name;
-    else { token = ""; mode(false); }
+    else { token = ""; clearPanel(); mode(false); }
   }
   async function request(path, method, body, bearer) {
     const headers = {};
@@ -38,8 +39,13 @@
         redirect:"error", cache:"no-store", signal:AbortSignal.timeout(100000)});
     } catch { throw new Error("Нет связи со Starlight. Повторите попытку через минуту."); }
     if (res.status === 401) {
-      if (bearer) profile(null);
+      if (bearer && bearer===token) profile(null);
+      if(path==="../promos/pair") throw new Error("Код недействителен. Получите новый код в лаунчере.");
       throw new Error(bearer ? "Сессия истекла. Войдите снова." : "Проверьте ник и пароль.");
+    }
+    if(res.status===403 && path.startsWith("../promos/")) {
+      if(bearer===token) clearPanel();
+      throw new Error("Доступ к панели закрыт.");
     }
     if (res.status === 429) throw new Error("Много попыток. Подождите минуту.");
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || "Сервис временно недоступен.");
@@ -58,11 +64,12 @@
   }
   el("open").onclick = () => {
     dialog.showModal();
-    if (token) run(async () => { profile(await request("me","GET",null,token)); info(""); });
+    if(limited) { info("Доступ только к промокодам."); update(); }
+    else if (token) run(async () => { const me=await request("me","GET",null,token); profile(me); await authorize(me); info(""); });
     else el("name").focus();
   };
   el("close").onclick = () => dialog.close();
-  dialog.onclose = () => { el("pass").value = el("repeat").value = ""; if (!busy) info(""); };
+  dialog.onclose = () => { el("secret").value=""; if(!token) profile(null); el("pass").value = el("repeat").value = ""; if (!busy) info(""); };
   el("mode").onclick = () => mode(!register);
   el("form").onsubmit = event => {
     event.preventDefault();
@@ -73,6 +80,9 @@
       el("form").reset();
       token = session.token;
       profile(session);
+      const me=await request("me","GET",null,token);
+      await authorize(me);
+      if(!token)return;
       info(register ? "Аккаунт создан. Вы вошли в Starlight." : "Вы вошли в Starlight.");
       el("copy").focus();
     });
@@ -82,9 +92,115 @@
     catch { el("id").select(); info("Скопируйте выделенный ID."); }
   };
   el("logout").onclick = () => run(async () => {
-    const old = token;
+    const old = token, route=limited?"../promos/close":"logout";
     profile(null);
-    try { await request("logout","POST",undefined,old); info("Вы вышли из аккаунта."); }
+    try { await request(route,"POST",undefined,old); info("Вы вышли из аккаунта."); }
     catch { info("Вы вышли на этом устройстве. Сервер не подтвердил завершение сессии."); }
   });
+  const byId=id=>document.getElementById("promo-"+id);
+  const panel=document.getElementById("promos");
+  const create=byId("create"), fields=create.elements;
+  let limited=false, timer=0, pending=false;
+  function clearPanel(){
+    clearTimeout(timer); timer=0;
+    panel.hidden=byId("top").hidden=el("manage").hidden=true;
+    byId("items").replaceChildren();
+    byId("status").textContent="";
+    create.reset(); rewardType();
+    limited=false;
+  }
+  function rewardType(){
+    const kind=fields.kind.value;
+    const amount=fields.amount;
+    amount.disabled=!["discount","rubies"].includes(kind);
+    amount.max=kind==="discount"?"100":"1000000";
+    byId("unit").textContent=amount.disabled?"Сундуков":kind==="discount"?"Скидка, %":"Рубинов";
+    amount.value=amount.disabled?"1":kind==="discount"?"10":"3";
+  }
+  fields.kind.onchange=rewardType;
+  function showCodes(items){
+    const target=byId("items");
+    target.replaceChildren();
+    if(!items.length) target.textContent="Промокодов пока нет. Создайте первый выше.";
+    const labels={common:"Полярная ночь",epic:"Королевский",legend:"Звездопад"};
+    for(const item of items){
+      const row=document.createElement("div");
+      row.className="promo-line";
+      const description=document.createElement("div"), controls=document.createElement("div");
+      const title=document.createElement("strong"), details=document.createElement("small");
+      const reward=item.kind==="rubies"?"Рубины × "+item.amount:item.kind==="discount"?"Скидка "+item.amount+"%":labels[item.kind];
+      title.textContent=item.code;
+      details.textContent=reward+" · "+new Date(item.created).toLocaleDateString("ru-RU")+" · Активации "+item.used+" / "+(item.limit||"∞")+(item.limit && item.used>=item.limit?" · Исчерпан":"");
+      description.append(title,details);
+      const copy=document.createElement("button");
+      copy.textContent="Копировать";
+      copy.onclick=async()=>{
+        try { await navigator.clipboard.writeText(item.code); byId("status").textContent="Промокод скопирован."; }
+        catch { byId("status").textContent="Выделите и скопируйте код вручную."; }
+      };
+      const remove=document.createElement("button");
+      remove.className="remove"; remove.textContent="Удалить";
+      remove.onclick=()=>{
+        if(confirm("Удалить «"+item.code+"»? Полученные награды сохранятся. Повторно создать этот код нельзя."))
+          update("remove",{code:item.code});
+      };
+      controls.append(copy,remove);row.append(description,controls);target.append(row);
+    }
+  }
+  async function update(action="list",data){
+    if(!token || pending || panel.hidden) return;
+    const active=token;
+    pending=true;
+    const status=byId("status");
+    status.textContent="Обновляем список…";
+    for(const b of panel.querySelectorAll("button")) b.disabled=true;
+    try {
+      const list=await request("../promos/"+action,data?"POST":"GET",data,active);
+      if(active!==token || panel.hidden) return;
+      showCodes(list);
+      if(action==="create"){create.reset();rewardType();}
+      status.textContent=action==="create"?"Промокод создан.":action==="remove"?"Промокод удалён.":"Всего кодов — "+list.length;
+    } catch(e) {
+      if(active===token && !panel.hidden) status.textContent=e.message;
+    } finally {
+      pending=false;
+      for(const b of panel.querySelectorAll("button")) b.disabled=false;
+    }
+  }
+  create.onsubmit=event=>{
+    event.preventDefault();
+    update("create",{code:fields.code.value.trim(),kind:fields.kind.value,amount:fields.amount.disabled?1:fields.amount.valueAsNumber,limit:fields.limit.valueAsNumber});
+  };
+  byId("refresh").onclick=()=>update();
+  el("manage").onclick=()=>{dialog.close(); panel.scrollIntoView(); update();};
+  async function authorize(user,paired=false){
+    if(!user.canGrant && !paired) { clearPanel(); return; }
+    if(!token) return;
+    limited=paired;
+    byId("top").hidden=panel.hidden=el("manage").hidden=false;
+    if(!timer) timer=setTimeout(()=>profile(null),paired?1200000:43200000);
+    await update();
+  }
+  el("normal").onclick=()=>{profile(null);el("name").focus();};
+  el("pair").onsubmit=event=>{
+    event.preventDefault();
+    const code=el("secret").value.trim();
+    el("secret").value="";
+    run(async()=>{
+      const user=await request("../promos/pair","POST",{code});
+      token=user.token; profile(user);
+      await authorize(user,true);
+      if(token){dialog.close();panel.scrollIntoView();}
+    });
+  };
+  function checkHash(){
+    if(location.hash!=="#panel")return;
+    history.replaceState(null,"",location.pathname+location.search);
+    if(token){ if(!panel.hidden) panel.scrollIntoView(); return; }
+    el("title").textContent="Вход из лаунчера";
+    el("pair").hidden=false; el("form").hidden=el("profile").hidden=true;
+    dialog.showModal();el("secret").focus();
+  }
+  window.addEventListener("hashchange",checkHash);
+  checkHash();
 })();

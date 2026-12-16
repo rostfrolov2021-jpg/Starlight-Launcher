@@ -114,6 +114,11 @@
                 <TextBox Grid.Column="1" Text="{Binding GrantAmount}" Watermark="{Binding [GrantQuantity], Source={x:Static local:UiText.Current}}" Margin="0,0,8,0"/>
                 <Button Grid.Column="2" Command="{Binding GrantRubies}" Classes="primary" Content="{Binding [GrantAction], Source={x:Static local:UiText.Current}}"/>
               </Grid>
+              <WrapPanel>
+                <Button Command="{Binding OpenPanel}" Content="{Binding [PanelLaunch], Source={x:Static local:UiText.Current}}" Margin="0,0,14,0"/>
+                <SelectableTextBlock Text="{Binding PairingCode}" FontSize="21" FontWeight="Bold" Foreground="#D0B4FF" VerticalAlignment="Center"/>
+              </WrapPanel>
+              <TextBlock Text="{Binding [PanelHint], Source={x:Static local:UiText.Current}}" Classes="muted" TextWrapping="Wrap"/>
               <TextBlock Text="{Binding GrantStatus}" TextWrapping="Wrap" Foreground="#FFCF96"/>
             </StackPanel>
           </Expander>
@@ -170,6 +175,21 @@
               </Button>
             </DataTemplate></ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Border Classes="card" Margin="0,4,0,16">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding [PromoTitle], Source={x:Static local:UiText.Current}}" FontSize="21" FontWeight="Bold" VerticalAlignment="Center"/>
+                <Image Grid.Column="1" Source="/Assets/Studio/ruby.png" Height="30" Width="30"/>
+              </Grid>
+              <TextBlock Text="{Binding [PromoHint], Source={x:Static local:UiText.Current}}" Classes="muted" TextWrapping="Wrap"/>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding PromoText}" MaxLength="32" Watermark="{Binding [PromoField], Source={x:Static local:UiText.Current}}" Margin="0,0,10,0"/>
+                <Button Grid.Column="1" Command="{Binding ApplyPromo}" Classes="primary" Content="{Binding [PromoApply], Source={x:Static local:UiText.Current}}"/>
+              </Grid>
+              <TextBlock Text="{Binding PromoResult}" TextWrapping="Wrap" Foreground="#FFD7A1"/>
+              <TextBlock Text="{Binding BenefitSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#C9B2FF"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding IsMods}" Spacing="22">
           <TextBlock Text="{Binding [Text133], Source={x:Static local:UiText.Current}}" Classes="title"/><TextBlock Text="{Binding InstanceInfo}" Classes="muted"/>

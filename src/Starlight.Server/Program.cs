@@ -28,6 +28,9 @@ builder.Services.AddRateLimiter(o => {
     o.RejectionStatusCode = 429;
     o.AddPolicy("catalog", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 90, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.AddPolicy("promo", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.RequestServices.GetRequiredService<SocialStore>().Authenticate(WebToken(context.Request))?.Id ?? "guest",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
@@ -50,6 +53,7 @@ app.Use(async (context, next) => {
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "Starlight" }));
 app.MapClientApi();
 app.MapWallet();
+app.MapPromotions();
 app.MapPost("/auth/register", async (SocialLogin login, SocialStore store) => {
     try { return Results.Ok(await store.RegisterAsync(login)); }
     catch (ArgumentException e) { return Results.BadRequest(new { error = e.Message }); }
@@ -63,7 +67,7 @@ static string WebToken(HttpRequest request)
     return value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? value[7..] : "";
 }
 app.MapGet("/auth/me", (HttpRequest request, SocialStore store) =>
-    store.Authenticate(WebToken(request)) is { } user ? Results.Ok(new SocialUser(user.Id, user.Name)) : Results.Unauthorized()
+    store.Authenticate(WebToken(request)) is { } user ? Results.Ok(new { user.Id, user.Name, canGrant=SocialStore.CanGrant(user) }) : Results.Unauthorized()
 ).RequireCors("website");
 app.MapPost("/auth/logout", (HttpRequest request, SocialStore store) => {
     store.Revoke(WebToken(request));
@@ -87,7 +91,7 @@ app.Run();
 
 namespace Starlight.Server
 {
-    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null);
+    public sealed record User(string Id, string Name, string Salt, string Hash, HashSet<string> Friends, HashSet<string> Requests, DeviceHash[]? Devices = null, Wallet? Wallet = null, Promotion[]? Promotions = null);
     public sealed record DeviceHash(string Hash, DateTimeOffset Expires);
     public sealed partial class SocialStore
     {

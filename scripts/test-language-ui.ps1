@@ -8,7 +8,7 @@ $dotnetExe = (Get-Command dotnet).Source
 try {
     $env:STARLIGHT_HOME = Join-Path $smokeRoot 'home'
     $env:STARLIGHT_LANGUAGE_SMOKE_DIR = Join-Path $smokeRoot 'screens'
-    $assembly = Join-Path $repoRoot 'src/Starlight.Desktop/bin/Release/net8.0/Starlight.dll'
+    $assembly = Join-Path $repoRoot 'src/Starlight.Desktop/bin/Release/net8.0-windows10.0.19041.0/Starlight.dll'
     $process = Start-Process -FilePath $dotnetExe -ArgumentList ('"' + $assembly + '"') -WorkingDirectory $repoRoot -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $smokeRoot 'stderr.txt')
     if (-not $process.WaitForExit(45000)) { $process.Kill(); throw 'Language UI check timed out.' }
     if ($process.ExitCode -ne 0) { throw (Get-Content (Join-Path $smokeRoot 'stderr.txt') -Raw) }

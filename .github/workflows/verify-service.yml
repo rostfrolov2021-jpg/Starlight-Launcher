@@ -28,7 +28,7 @@ jobs:
           $env:STARLIGHT_HOME = "$env:RUNNER_TEMP/starlight-ui"
           $env:STARLIGHT_SCREENSHOT_DIR = "$env:GITHUB_WORKSPACE/artifacts/ui"
           $env:STARLIGHT_SMOKE_EXIT = '1'
-          $app = Start-Process dotnet -ArgumentList @('src/Starlight.Desktop/bin/Release/net8.0/Starlight.dll') -PassThru -WindowStyle Hidden
+          $app = Start-Process dotnet -ArgumentList @('src/Starlight.Desktop/bin/Release/net8.0-windows10.0.19041.0/Starlight.dll') -PassThru -WindowStyle Hidden
           if (-not $app.WaitForExit(120000)) { Stop-Process -Id $app.Id; throw 'UI smoke timed out.' }
           if ($app.ExitCode -ne 0 -or (Get-ChildItem artifacts/ui/*.png).Count -ne 11) { throw 'UI screenshots incomplete.' }
       - uses: actions/upload-artifact@v4

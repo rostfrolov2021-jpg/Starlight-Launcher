@@ -6,7 +6,7 @@ using Starlight.Domain;
 namespace Starlight.Server;
 
 public sealed record RubyCredit(Guid RequestId, string Actor, string Amount, DateTimeOffset Time);
-public sealed record Wallet(string Balance, RubyCredit[] Credits);
+public sealed record Wallet(string Balance, RubyCredit[] Credits, ShopBenefits? Benefits = null, string[]? Redeemed = null);
 
 public sealed partial class SocialStore
 {
@@ -50,7 +50,7 @@ public sealed partial class SocialStore
             var balance = (BigInteger.Parse(previous.Balance, CultureInfo.InvariantCulture) +
                 BigInteger.Parse(request.Amount, CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture);
             var credit = new RubyCredit(request.RequestId, actor.Id, request.Amount, DateTimeOffset.UtcNow);
-            var next = recipient with { Wallet = new(balance, [..previous.Credits, credit]) };
+            var next = recipient with { Wallet = previous with { Balance=balance, Credits=[..previous.Credits, credit] } };
             await SaveAsync(new(users) { [next.Id] = next });
             result = new(next.Name, balance, false);
         }
@@ -74,7 +74,7 @@ public static class WalletApi
         var group = app.MapGroup("/wallet");
         group.MapGet("", (HttpContext context, SocialStore store) =>
             store.Authenticate(Token(context)) is { } user
-                ? Results.Ok(new WalletState(user.Wallet?.Balance ?? "0", SocialStore.CanGrant(user)))
+                ? Results.Ok(SocialStore.State(user))
                 : Results.Unauthorized());
         group.MapGet("/player", (HttpContext context, SocialStore store, string query) => {
             if (store.Authenticate(Token(context)) is not { } user) return Results.Unauthorized();

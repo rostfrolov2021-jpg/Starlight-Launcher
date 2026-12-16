@@ -18,6 +18,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-language-ui.ps1
+      - name: Wallet and promotion permissions
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-wallet.ps1
       - name: Friends, chat and persistent accounts
         if: runner.os == 'Windows'
         shell: pwsh

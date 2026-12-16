@@ -39,6 +39,8 @@ try {
     $a=Invoke-WalletTest auth/register $null $owner
     $b=Invoke-WalletTest auth/register $null $player
     $null=Invoke-WalletTest wallet $null $null 401
+    $null=Invoke-WalletTest promos/list $a.token $null 403
+    $null=Invoke-WalletTest promos/list $null $null 401
     $balance=Invoke-WalletTest wallet $a.token
     Assert-Wallet (!$balance.canGrant -and $balance.balance -eq '0') 'same nickname without owner ID has no authority'
     $credit=@{recipient=$b.id; amount="123456789012345678901234567890"; requestId=[guid]::NewGuid().ToString()}
@@ -70,10 +72,44 @@ try {
     $null=Invoke-WalletTest wallet/grant $a.token $credit 409
     $credit.requestId=[guid]::NewGuid().ToString()
     $null=Invoke-WalletTest wallet/grant $a.token $credit
+    $null=Invoke-WalletTest wallet/panel $b.token @{} 403
+    $null=Invoke-WalletTest promos/create $b.token @{code='FAKE';kind='rubies';amount=3;limit=0} 403
+    $pair=Invoke-WalletTest wallet/panel $a.token @{}
+    $admin=Invoke-WalletTest promos/pair $null $pair
+    $null=Invoke-WalletTest promos/pair $null $pair 401
+    $null=Invoke-WalletTest wallet $admin.token $null 401
+    $null=Invoke-WalletTest promos/create $admin.token @{code='WRONG';kind='discount';amount=101;limit=0} 400
+    $null=Invoke-WalletTest promos/create $admin.token @{code='TEST';kind='rubies';amount=3;limit=1}
+    $null=Invoke-WalletTest promos/create $admin.token @{code='test';kind='rubies';amount=3;limit=1} 400
+    $null=Invoke-WalletTest wallet/redeem $b.token @{code='missing'} 404
+    $reward=Invoke-WalletTest wallet/redeem $b.token @{code=' test ';amount=999999}
+    Assert-Wallet ($reward.wallet.balance -eq '123456789012345678901234567894') 'server-defined credit, limited panel and single use pairing'
+    $null=Invoke-WalletTest wallet/redeem $b.token @{code='TEST'} 409
+    $null=Invoke-WalletTest wallet/redeem $a.token @{code='TEST'} 410
+    foreach ($kind in 'common','epic','legend','discount') {
+        $value=if($kind -eq 'discount'){25}else{1}
+        $null=Invoke-WalletTest promos/create $a.token @{code=$kind;kind=$kind;amount=$value;limit=0}
+        $null=Invoke-WalletTest wallet/redeem $b.token @{code=$kind}
+    }
+    $null=Invoke-WalletTest wallet/redeem $a.token @{code='epic'}
+    $all=Invoke-WalletTest promos/list $admin.token
+    Assert-Wallet (($all | Where-Object kind -eq 'epic').used -eq 2) 'owner and player rewards counted'
+    $null=Invoke-WalletTest promos/remove $b.token @{code='TEST'} 403
+    $null=Invoke-WalletTest promos/remove $admin.token @{code='TEST'}
+    $null=Invoke-WalletTest wallet/redeem $a.token @{code='TEST'} 404
+    $null=Invoke-WalletTest promos/create $a.token @{code='TEST';kind='rubies';amount=1;limit=2} 400
+    $credit.requestId=[guid]::NewGuid().ToString()
+    $null=Invoke-WalletTest wallet/grant $a.token $credit
     $null=Invoke-WalletTest auth/logout $a.token @{} 204
+    $null=Invoke-WalletTest promos/list $admin.token $null 401
     $null=Invoke-WalletTest wallet/grant $a.token $credit 401
     Stop-WalletFixture
     Start-WalletFixture
     $b=Invoke-WalletTest auth/login $null $player
-    Assert-Wallet ((Invoke-WalletTest wallet $b.token).balance -eq '123456789012345678901234567891') 'durable balance after service restart'
+    $final=Invoke-WalletTest wallet $b.token
+    Assert-Wallet ($final.balance -eq '123456789012345678901234567895') 'durable balance after service restart'
+    Assert-Wallet ($final.benefits.discount -eq 25 -and $final.benefits.common -eq 1 -and $final.benefits.epic -eq 1 -and $final.benefits.legend -eq 1) 'all gifts and discount survive restart and manual grant'
+    $null=Invoke-WalletTest wallet/redeem $b.token @{code='epic'} 409
+    $a=Invoke-WalletTest auth/login $null $owner
+    Assert-Wallet ((Invoke-WalletTest promos/list $a.token).Count -eq 4) 'promo list survives restart'
 } finally { Stop-WalletFixture }

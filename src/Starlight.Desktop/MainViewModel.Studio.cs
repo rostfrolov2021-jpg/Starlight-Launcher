@@ -71,6 +71,8 @@ public sealed partial class MainViewModel
     {
         bool ru = UiText.Current.ResolvedLanguage == "ru";
         string Units(int count) => ru ? $"{count} рубинов" : $"{count} rubies";
+        string ChestPrice(int count) => benefits.Discount==0 ? Units(count) :
+            Units((int)Math.Ceiling(count*(100-benefits.Discount)/100m))+"  ·  −"+benefits.Discount+"%";
         ShopCard Pack(string art, string russian, string english, int rubles) =>
             new(ru ? russian : english, Units(rubles * RubiesPerRuble), $"{rubles} ₽",
                 StudioArt.Picture(art == "ruby" ? "ruby.png" : $"packs/{art}.png"));
@@ -91,13 +93,14 @@ public sealed partial class MainViewModel
         ];
         Offers = [
             new(ru ? "Полярная ночь" : "Polar night", ru ? "Зимняя шапка" : "Winter hat",
-                Units(120), StudioArt.Picture("chests/common.png"), StudioArt.Picture("hat.webp")),
+                ChestPrice(120), StudioArt.Picture("chests/common.png"), StudioArt.Picture("hat.webp")),
             new(ru ? "Королевский" : "Royal sky", ru ? "Алый плащ" : "Scarlet cape",
-                Units(240), StudioArt.Picture("chests/epic.png"), StudioArt.Picture("lobby/capes@2x.png")),
+                ChestPrice(240), StudioArt.Picture("chests/epic.png"), StudioArt.Picture("lobby/capes@2x.png")),
             new(ru ? "Звездопад" : "Starfall", ru ? "Анимация звезды" : "Star animation",
-                Units(360), StudioArt.Picture("chests/legend.png"), StudioArt.Picture("build-icons/orb.png"), Animated: true)
+                ChestPrice(360), StudioArt.Picture("chests/legend.png"), StudioArt.Picture("build-icons/orb.png"), Animated: true)
         ];
         this.RaisePropertyChanged(nameof(RubyPacks));
         this.RaisePropertyChanged(nameof(Offers));
+        this.RaisePropertyChanged(nameof(BenefitSummary));
     }
 }

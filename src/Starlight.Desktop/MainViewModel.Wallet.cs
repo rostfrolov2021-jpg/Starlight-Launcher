@@ -29,6 +29,8 @@ public sealed partial class MainViewModel
     public string GrantStatus { get => grantStatus; private set => this.RaiseAndSetIfChanged(ref grantStatus, value); }
     private void InitializeWallet()
     {
+        ApplyPromo = new(ApplyPromoAsync);
+        OpenPanel = new(ShowPanelAsync);
         GrantRubies = new AsyncCommand(GrantAsync);
         OwnerLogin = SocialCommand(OwnerLoginAsync);
         social.WalletChanged += () => Dispatcher.UIThread.Post(() => { if (!disposed) _ = RefreshWalletAsync(); });
@@ -60,7 +62,7 @@ public sealed partial class MainViewModel
         catch (Exception) { SocialStatus = UiText.Current["AdminLoginFailed"]; }
     }
 
-    private async Task<T> WalletRequestAsync<T>(SocialSession session, string path, RubyGrant? grant = null)
+    private async Task<T> WalletRequestAsync<T>(SocialSession session, string path, object? grant = null)
     {
         if (!SignedIn || social.Session != session || social.BaseUri == null) throw new InvalidOperationException();
         using var message = new HttpRequestMessage(grant == null ? HttpMethod.Get : HttpMethod.Post, new Uri(social.BaseUri, path));
@@ -81,6 +83,8 @@ public sealed partial class MainViewModel
             walletSession = current;
             CanGrant = false;
             Rubies = "0";
+            PromoText=PromoResult=PairingCode="";
+            UpdateBenefits(null);
             Player = GrantAmount = GrantStatus = "";
             pendingGrant = null;
         }
@@ -91,6 +95,7 @@ public sealed partial class MainViewModel
             if (request != walletRequest || current != social.Session || !SignedIn) return;
             Rubies = state.Balance;
             CanGrant = state.CanGrant;
+            UpdateBenefits(state.Benefits);
         }
         catch (Exception)
         {
