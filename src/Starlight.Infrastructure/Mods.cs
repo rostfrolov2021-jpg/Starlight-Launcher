@@ -4,7 +4,7 @@ using Starlight.Domain;
 
 namespace Starlight.Infrastructure;
 
-public sealed class ModrinthProvider(Downloads downloads) : IModProvider
+public sealed class ModrinthProvider(Downloads downloads, bool serverOnly = false) : IModProvider
 {
     public string Name => "Modrinth";
     private const string Api = "https://api.modrinth.com/v2/";
@@ -23,13 +23,27 @@ public sealed class ModrinthProvider(Downloads downloads) : IModProvider
         {
             var versions = await downloads.JsonAsync(Api + "project/" + Uri.EscapeDataString(projectId) + "/version?game_versions=" + Uri.EscapeDataString(JsonSerializer.Serialize(new[] { instance.MinecraftVersion })) + "&loaders=" + Uri.EscapeDataString(JsonSerializer.Serialize(new[] { instance.Loader.ToString().ToLowerInvariant() })), ct);
             if (versions.GetArrayLength() == 0) throw new InvalidOperationException($"Нет совместимого файла для {projectId}.");
-            version = versions[0];
+            version = serverOnly ? versions.EnumerateArray().FirstOrDefault(v=>v.GetProperty("version_type").GetString()=="release") : versions[0];
+            if (version.ValueKind == JsonValueKind.Undefined) throw new InvalidOperationException($"Нет стабильного выпуска для {projectId}.");
+        }
+        if (serverOnly)
+        {
+            var id=version.GetProperty("project_id").GetString()!;
+            if ((projectId.Length>0 && id!=projectId) || (versionId!=null && version.GetProperty("id").GetString()!=versionId))
+                throw new InvalidDataException("Modrinth выдал другой проект или версию.");
+            var project=await downloads.JsonAsync(Api+"project/"+Uri.EscapeDataString(id),ct);
+            if(project.GetProperty("project_type").GetString()!="mod" || project.GetProperty("server_side").GetString() is not ("required" or "optional"))
+                throw new InvalidOperationException($"Мод {id} не предназначен для сервера.");
         }
         if (!version.GetProperty("game_versions").EnumerateArray().Any(x => x.GetString() == instance.MinecraftVersion) || !version.GetProperty("loaders").EnumerateArray().Any(x => x.GetString() == instance.Loader.ToString().ToLowerInvariant()))
             throw new InvalidOperationException("Обязательная зависимость несовместима с выбранной сборкой.");
         var files = version.GetProperty("files").EnumerateArray().ToArray();
         var file = files.FirstOrDefault(f => f.GetProperty("primary").GetBoolean());
         if (file.ValueKind == JsonValueKind.Undefined) file = files[0];
+        if(serverOnly && (!Uri.TryCreate(file.GetProperty("url").GetString(),UriKind.Absolute,out var uri) ||
+            uri.Scheme!="https" || uri.Host!="cdn.modrinth.com" || !uri.IsDefaultPort || uri.UserInfo.Length!=0 ||
+            !uri.AbsolutePath.StartsWith("/data/"+version.GetProperty("project_id").GetString()+"/versions/",StringComparison.Ordinal)))
+            throw new InvalidDataException("Некорректная ссылка Modrinth.");
         var dependencies = version.GetProperty("dependencies").EnumerateArray().Where(x => x.GetProperty("dependency_type").GetString() == "required")
             .Select(x => new ModDependency(x.GetProperty("project_id").GetString() ?? "", x.GetProperty("version_id").GetString())).ToList();
         return new(version.GetProperty("project_id").GetString()!, version.GetProperty("id").GetString()!, file.GetProperty("filename").GetString()!, file.GetProperty("url").GetString()!, file.GetProperty("hashes").GetProperty("sha512").GetString()!, "SHA512", dependencies);
@@ -71,7 +85,10 @@ public sealed class ModService(PathService paths, Downloads downloads)
 {
     public sealed record InstalledMod(string Source, string ProjectId, string VersionId, string FileName, string? Description=null, string? IconUrl=null);
     private readonly SemaphoreSlim installGate = new(1);
-    public async Task InstallAsync(IModProvider provider, ModProject project, Instance instance, IProgress<TransferProgress> progress, CancellationToken ct)
+    public Task InstallAsync(IModProvider provider, ModProject project, Instance instance, IProgress<TransferProgress> progress, CancellationToken ct)
+        => InstallToAsync(provider,project,instance,progress,ct,null);
+    internal async Task InstallToAsync(IModProvider provider, ModProject project, Instance instance, IProgress<TransferProgress> progress,
+        CancellationToken ct, LocalServer? server)
     {
         if (instance.Loader == ModLoader.Vanilla) throw new InvalidOperationException("Для модов создайте сборку Fabric, Forge или NeoForge.");
         await installGate.WaitAsync(ct);
@@ -93,18 +110,21 @@ public sealed class ModService(PathService paths, Downloads downloads)
                 foreach (var dependency in file.Dependencies) await Visit(dependency.ProjectId, dependency.VersionId, depth + 1);
             }
             await Visit(project.Id, null, 0);
+            var directory = server == null ? paths.Mods(instance.Id) : ServerMods.Folder(paths,server);
             // Stage the entire dependency graph first. A failed transfer never leaves half a mod installed.
             var staged = new List<(string Source, string Target)>();
             foreach (var file in resolved.Values)
             {
-                var target = PathService.SafeChild(paths.Mods(instance.Id), file.FileName);
+                var target = PathService.SafeChild(directory, file.FileName);
                 if (!file.FileName.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Ожидался JAR-файл.");
                 var source = Path.Combine(paths.Cache, "mods", file.Hash + ".jar");
                 await downloads.FileAsync(file.Url, source, file.Hash, file.HashAlgorithm, progress, ct);
                 staged.Add((source, target));
             }
             ct.ThrowIfCancellationRequested();
-            var inventoryPath = Path.Combine(paths.InstanceRoot(instance.Id), "installed-mods.json");
+            if (server != null) ServerMods.Folder(paths,server);
+            Directory.CreateDirectory(directory);
+            var inventoryPath = server == null ? Path.Combine(paths.InstanceRoot(instance.Id), "installed-mods.json") : ServerMods.Inventory(paths,server);
             var inventory = await JsonStore.ReadAsync<List<InstalledMod>>(inventoryPath, ct) ?? [];
             var updated = inventory.Where(m => m.Source != provider.Name || !resolved.ContainsKey(m.ProjectId)).ToList();
             var backup = Path.Combine(paths.Cache, "mod-transactions", Guid.NewGuid().ToString("N")); Directory.CreateDirectory(backup);
@@ -120,7 +140,18 @@ public sealed class ModService(PathService paths, Downloads downloads)
                 foreach (var file in resolved.Values)
                 {
                     var previous = inventory.FirstOrDefault(m => m.Source == provider.Name && m.ProjectId == file.ProjectId);
-                    var oldPath = previous == null ? null : PathService.SafeChild(paths.Mods(instance.Id), previous.FileName);
+                    var oldPath = previous == null ? null : PathService.SafeChild(directory, previous.FileName);
+                    if (server != null)
+                    {
+                        var destination = staged[index].Target;
+                        if (oldPath != null && (!oldPath.EndsWith(".jar",StringComparison.OrdinalIgnoreCase) ||
+                            PluginCatalog.IsLink(oldPath) || PluginCatalog.IsLink(oldPath+".disabled")))
+                            throw new InvalidDataException("Проверьте список модов сервера.");
+                        if (PluginCatalog.IsLink(destination) || PluginCatalog.IsLink(destination+".disabled") ||
+                            (File.Exists(destination) && File.Exists(destination+".disabled")) ||
+                            (destination!=oldPath && (File.Exists(destination) || File.Exists(destination+".disabled"))))
+                            throw new IOException("Файл уже есть в mods: "+file.FileName);
+                    }
                     var disabled = oldPath != null && File.Exists(oldPath + ".disabled");
                     var target = staged[index].Target + (disabled ? ".disabled" : "");
                     if (updated.Any(m => m.FileName == file.FileName)) throw new InvalidOperationException("Моды используют одинаковое имя файла: " + file.FileName);
@@ -142,15 +173,16 @@ public sealed class ModService(PathService paths, Downloads downloads)
         }
         finally { installGate.Release(); }
     }
-    public static IReadOnlyList<LocalMod> Scan(string directory)
+    public static IReadOnlyList<LocalMod> Scan(string directory, string? inventoryPath = null)
     {
         Directory.CreateDirectory(directory);
         InstalledMod[] records=[];
         try
         {
             var root = Directory.GetParent(directory)?.Parent;
-            if (root != null && File.Exists(Path.Combine(root.FullName,"installed-mods.json")))
-                records = JsonSerializer.Deserialize<InstalledMod[]>(File.ReadAllText(Path.Combine(root.FullName,"installed-mods.json")),JsonStore.Options) ?? [];
+            if (inventoryPath==null && root!=null) inventoryPath=Path.Combine(root.FullName,"installed-mods.json");
+            if (File.Exists(inventoryPath))
+                records = JsonSerializer.Deserialize<InstalledMod[]>(File.ReadAllText(inventoryPath),JsonStore.Options) ?? [];
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
         return Directory.EnumerateFiles(directory).Where(p => p.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))

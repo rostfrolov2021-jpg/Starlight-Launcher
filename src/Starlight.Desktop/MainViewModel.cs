@@ -143,7 +143,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     public MainViewModel()
     {
         UiText.Current.LanguageChanged += OnUiLanguageChanged;
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.6.3 (+https://github.com/rostfrolov2021-jpg/Starlight-Launcher)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.6.4 (+https://github.com/rostfrolov2021-jpg/Starlight-Launcher)");
         var downloads = new Downloads(http); InitializeResources(downloads); InitializePlugins(downloads); instances = new(paths); var java = new JavaService(paths, downloads);
         game = new(paths, downloads, java, instances); servers = new(paths, downloads, game, java); mods = new(paths, downloads);
         auth = new(http); vault = new(paths); social = new(AccountHttp);
@@ -273,7 +273,7 @@ public sealed partial class MainViewModel : ReactiveObject, IAsyncDisposable
     }
     private void ApplyUserAgent()
     {
-        http.DefaultRequestHeaders.UserAgent.Clear(); http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.6.3 (+https://github.com/rostfrolov2021-jpg/Starlight-Launcher)");
+        http.DefaultRequestHeaders.UserAgent.Clear(); http.DefaultRequestHeaders.UserAgent.ParseAdd("StarlightLauncher/1.6.4 (+https://github.com/rostfrolov2021-jpg/Starlight-Launcher)");
         if (Uri.TryCreate(Contact, UriKind.Absolute, out var uri) && uri.Scheme == "https") http.DefaultRequestHeaders.UserAgent.ParseAdd("(" + uri.AbsoluteUri + ")");
     }
     private async Task ConnectAsync(bool register, CancellationToken ct)

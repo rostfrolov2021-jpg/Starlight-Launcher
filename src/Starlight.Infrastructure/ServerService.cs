@@ -61,7 +61,11 @@ public sealed class ServerService(PathService paths, Downloads downloads, GameSe
                 {
                     await ServerCores.RunInstallerAsync(executable, root, ["-jar", installer, "--installServer"], progress, ct);
                     var argsName = OperatingSystem.IsWindows() ? "win_args.txt" : "unix_args.txt";
-                    var argsFile = Directory.EnumerateFiles(root, argsName, SearchOption.AllDirectories).FirstOrDefault();
+                    var argsFile = kind==ServerKind.NeoForge
+                        ? Path.Combine(root,"libraries","net","neoforged","neoforge",core.Build,argsName)
+                        : Directory.EnumerateFiles(root, argsName, SearchOption.AllDirectories).FirstOrDefault();
+                    if (kind==ServerKind.NeoForge && !File.Exists(argsFile))
+                        throw new IOException($"NeoForge {core.Build} не создал {argsName}. Проверьте журнал установки.");
                     if (argsFile != null) arguments = ["@" + Path.GetRelativePath(root, argsFile).Replace('\\', '/'), "nogui"];
                     else
                     {
@@ -75,6 +79,7 @@ public sealed class ServerService(PathService paths, Downloads downloads, GameSe
             url = ""; hash = null;
         }
         if (url.Length > 0) await downloads.FileAsync(url, Path.Combine(root, "server.jar"), hash, algorithm, progress, ct);
+        if (ServerMods.Supported(kind)) Directory.CreateDirectory(Path.Combine(root,"mods"));
         await File.WriteAllTextAsync(Path.Combine(root, "eula.txt"), $"# Accepted in Starlight at {DateTimeOffset.UtcNow:O}\neula=true\n", ct);
         await ServerProperties.WriteAsync(Path.Combine(root, "server.properties"), new(), port, ct, kind == ServerKind.Nukkit);
         await JsonStore.WriteAsync(Path.Combine(root, "server.json"), server, ct); return server;

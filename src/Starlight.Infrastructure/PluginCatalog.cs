@@ -22,7 +22,6 @@ public sealed class PluginCatalog(PathService paths, Downloads downloads)
 
     public async Task<PluginPage> SearchAsync(string query,LocalServer? filter,int page,CancellationToken ct)
     {
-        if(page<0) throw new ArgumentOutOfRangeException(nameof(page));
         var facets=new List<string[]>{new[]{"project_type:plugin"}};
         if(filter!=null)
         {
@@ -31,6 +30,11 @@ public sealed class PluginCatalog(PathService paths, Downloads downloads)
             facets.Add(loaders.Select(l=>"categories:"+l).ToArray());
             facets.Add(["versions:"+filter.Version]);
         }
+        return await SearchPageAsync(downloads,query,facets,page,ct);
+    }
+    internal static async Task<PluginPage> SearchPageAsync(Downloads downloads,string query,List<string[]> facets,int page,CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(page);
         var url=Api+"search?limit="+PageSize+"&offset="+checked(page*PageSize)+"&query="+Uri.EscapeDataString(query.Trim())+"&facets="+Escape(facets);
         var json=await downloads.JsonAsync(url,ct);
         var projects=json.GetProperty("hits").EnumerateArray().Select(hit=>new ModProject(
@@ -79,7 +83,7 @@ public sealed class PluginCatalog(PathService paths, Downloads downloads)
         if(!Directory.Exists(root) || IsLink(root) || IsLink(folder)) throw new IOException("Проверьте папку сервера и plugins.");
         return folder;
     }
-    private static bool IsLink(string path)=>new FileInfo(path).LinkTarget!=null ||
+    internal static bool IsLink(string path)=>new FileInfo(path).LinkTarget!=null ||
         ((Directory.Exists(path)||File.Exists(path)) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint));
     private static bool Jar(string file)=>file.EndsWith(".jar",StringComparison.OrdinalIgnoreCase);
     public IReadOnlyList<LocalMod> Scan(LocalServer server)

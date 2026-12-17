@@ -148,6 +148,23 @@ public sealed partial class MainWindow : Window
                         throw new Exception("Plugin controls missing");
                     if(model.PluginToggleText!=UiText.Current["PlEnable"])throw new Exception("Wrong plugin state");
                     frame.Render(this);frame.Save(Path.Combine(localeDirectory,"installed.png"));
+                    var modsTab=this.GetVisualDescendants().OfType<TabItem>().Single(t=>t.Name=="ServerModsTab");
+                    if(modsTab.IsVisible)throw new Exception("Paper has mods tab");
+                    var neo=sample with {Id=Guid.NewGuid(),Kind=Starlight.Domain.ServerKind.NeoForge,Name="Test NeoForge",Version="1.21.1"};
+                    Directory.CreateDirectory(dir.Server(neo.Id));
+                    model.Servers.Add(neo);
+                    model.SelectedServer=neo;
+                    model.ServerTab=4;
+                    await Task.Delay(300);
+                    for(int i=0;i<45 && model.PluginResults.Count==0;i++) await Task.Delay(300);
+                    if(!modsTab.IsEffectivelyVisible || !modsTab.IsSelected || model.PluginResults.Count==0 || model.PluginTab!=0)
+                        throw new Exception("Missing NeoForge catalog: "+model.PluginSearchNote);
+                    await Task.Delay(750);
+                    frame.Render(this);frame.Save(Path.Combine(localeDirectory,"mods.png"));
+                    model.SelectedServer=sample;
+                    await Task.Delay(200);
+                    if(model.ServerTab!=0 || modsTab.IsVisible || model.PluginResults.Count!=0)
+                        throw new Exception("Stale mod tab on Paper");
                 }
                 await File.WriteAllTextAsync(Path.Combine(localeDirectory, "result.txt"), "PASS English/Russian navigation, zero balance, packs, prices and contact dialogs");
                 Close(); return;

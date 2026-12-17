@@ -1,7 +1,7 @@
 namespace Starlight.Domain;
 
 public enum ModLoader { Vanilla, Fabric, Forge, NeoForge }
-public enum ServerKind { Vanilla, Fabric, Paper, Spigot, Forge, Nukkit, Arclight, Youer }
+public enum ServerKind { Vanilla, Fabric, Paper, Spigot, Forge, Nukkit, Arclight, Youer, NeoForge }
 public sealed record Instance(Guid Id, string Name, string MinecraftVersion, ModLoader Loader,
     string? LoaderVersion = null, int MemoryMb = 4096, string Icon = "✦", string? InstalledVersion = null,
     string? JvmArgs = null, int? JavaMajor = null);

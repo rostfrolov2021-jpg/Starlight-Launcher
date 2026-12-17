@@ -7,7 +7,7 @@ public static class InvitationPolicy
         ServerKind.Vanilla or ServerKind.Spigot or ServerKind.Paper => null,
         ServerKind.Forge => ModLoader.Forge,
         ServerKind.Fabric => ModLoader.Fabric,
-        ServerKind.Youer => ModLoader.NeoForge,
+        ServerKind.Youer or ServerKind.NeoForge => ModLoader.NeoForge,
         ServerKind.Arclight when build?.Contains("neoforge",StringComparison.OrdinalIgnoreCase) == true => ModLoader.NeoForge,
         ServerKind.Arclight when build?.Contains("fabric",StringComparison.OrdinalIgnoreCase) == true => ModLoader.Fabric,
         ServerKind.Arclight when build?.Contains("forge",StringComparison.OrdinalIgnoreCase) == true => ModLoader.Forge,

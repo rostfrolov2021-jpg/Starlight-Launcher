@@ -37,6 +37,7 @@ public sealed partial class MainViewModel
     public string CoreHint => NewServerKind switch {
         ServerKind.Nukkit => UiText.T("Nukkit — Bedrock Edition, порт UDP 19132. Java-клиент к нему не подключается. Загружается текущая сборка Nukkit."),
         ServerKind.Spigot => UiText.T("Spigot собирается официальным BuildTools. Загрузится JDK; сборка может занять несколько минут и требует Git."),
+        ServerKind.NeoForge => UiText.Current["NeoServer"],
         ServerKind.Forge => UiText.T("Forge для Java-модов. Клиенту нужны совместимые версия Forge и набор модов."),
         ServerKind.Arclight => UiText.T("Arclight — гибрид модов и Bukkit-плагинов. Выбирается опубликованный Forge/NeoForge/Fabric-вариант для этой версии; новые ветки могут быть экспериментальными."),
         ServerKind.Youer => UiText.T("Youer — гибрид NeoForge и Paper/Purpur API. Попробуйте Minecraft 1.21.1. Не все сочетания модов и плагинов совместимы."),

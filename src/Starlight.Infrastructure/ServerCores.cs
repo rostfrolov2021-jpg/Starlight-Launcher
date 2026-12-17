@@ -8,6 +8,32 @@ namespace Starlight.Infrastructure;
 public sealed record CoreDownload(string Url, string? Hash, string Algorithm, string Build, string Mode = "jar");
 public sealed class ServerCores(Downloads downloads)
 {
+    public static string SelectNeoForge(string minecraft,IEnumerable<string> builds)
+    {
+        if(!Version.TryParse(minecraft,out var game) || game.Revision>=0 || (game.Major!=1 && game.Major<26))
+            throw new InvalidOperationException("Выберите версию Minecraft с поддержкой NeoForge.");
+        var patch=Math.Max(0,game.Build);
+        var prefix=game.Major==1 ? $"{game.Minor}.{patch}." : $"{game.Major}.{game.Minor}.{patch}.";
+        return builds.Where(b=>b.StartsWith(prefix,StringComparison.Ordinal) &&
+                b.Length>prefix.Length && b[prefix.Length..].All(char.IsAsciiDigit) && Version.TryParse(b,out _))
+            .OrderByDescending(Version.Parse).FirstOrDefault()
+            ?? throw new InvalidOperationException($"Стабильный NeoForge для Minecraft {minecraft} не найден. Попробуйте 1.21.1.");
+    }
+    public async Task<CoreDownload> NeoForgeAsync(string minecraft,string? pinned,CancellationToken ct)
+    {
+        const string root="https://maven.neoforged.net/releases/net/neoforged/neoforge/";
+        var build=pinned;
+        if(build==null)
+        {
+            var xml=XDocument.Parse(await downloads.Http.GetStringAsync(root+"maven-metadata.xml",ct));
+            build=SelectNeoForge(minecraft,xml.Descendants("version").Select(x=>x.Value));
+        }
+        if(build.Length==0 || !build.All(c=>char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_') || build.Contains(".."))
+            throw new InvalidDataException("Некорректная версия NeoForge.");
+        var url=$"{root}{build}/neoforge-{build}-installer.jar";
+        var hash=(await downloads.Http.GetStringAsync(url+".sha256",ct)).Trim().Split(' ')[0];
+        return new(url,hash,"SHA256",build,"neoforge");
+    }
     public async Task<CoreDownload> ResolveAsync(ServerKind kind, string version, CancellationToken ct)
     {
         var v = Uri.EscapeDataString(version);
@@ -15,6 +41,8 @@ public sealed class ServerCores(Downloads downloads)
         {
             case ServerKind.Spigot:
                 return new("https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar", null, "SHA256", version, "spigot");
+            case ServerKind.NeoForge:
+                return await NeoForgeAsync(version,null,ct);
             case ServerKind.Forge:
                 var promos = (await downloads.JsonAsync("https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json", ct)).GetProperty("promos");
                 if (!promos.TryGetProperty(version + "-recommended", out var forge) && !promos.TryGetProperty(version + "-latest", out forge)) throw new InvalidOperationException("Forge для этой версии Minecraft не опубликован. Выберите другую версию.");

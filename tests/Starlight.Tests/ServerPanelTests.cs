@@ -43,7 +43,7 @@ static class ServerPanelTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(25)); var ct = timeout.Token;
         if (args[0] == "--core-metadata")
         {
-            foreach (var kind in new[] { ServerKind.Spigot, ServerKind.Forge, ServerKind.Nukkit, ServerKind.Arclight, ServerKind.Youer })
+            foreach (var kind in new[] { ServerKind.Spigot, ServerKind.Forge, ServerKind.Nukkit, ServerKind.Arclight, ServerKind.Youer, ServerKind.NeoForge })
             {
                 var item = await cores.ResolveAsync(kind, "1.21.1", ct);
                 if (!item.Url.StartsWith("https://")) throw new Exception("Bad core source");
@@ -58,6 +58,14 @@ static class ServerPanelTests
         var progress = new Progress<TransferProgress>(p => { if (p.Message.Contains("ERROR") || p.Message.Contains("Success") || p.Message.Contains("Downloading")) Console.WriteLine(p.Message); });
         var server = (await serverService.ListAsync(ct)).FirstOrDefault(s => s.Version == (selected == ServerKind.Nukkit ? "Bedrock" : version)) ?? await serverService.CreateAsync("Core smoke", version, selected, true, selected == ServerKind.Nukkit ? 25966 : 25965, progress, ct);
         Console.WriteLine("PASS created " + selected);
+        if(args.Contains("--test-mod") && selected==ServerKind.NeoForge)
+        {
+            var mods=new ServerMods(paths,downloads);
+            var page=await mods.SearchAsync("Lithium",server,0,ct);
+            var project=page.Projects.Single(m=>m.Id=="gvQqBUqZ");
+            await mods.InstallAsync(server,project,progress,ct);
+            Console.WriteLine("PASS NeoForge mod "+mods.Scan(server).First().FileName);
+        }
         if (args.Contains("--install-only")) return;
         await ServerProperties.WriteAsync(Path.Combine(paths.Server(server.Id), "server.properties"), new(false), server.Port, ct, selected == ServerKind.Nukkit);
         var ready = new TaskCompletionSource(); var listed = new TaskCompletionSource(); var op = new TaskCompletionSource();

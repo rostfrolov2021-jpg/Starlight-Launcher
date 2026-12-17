@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text.Json;
-using System.Xml.Linq;
 using CmlLib.Core;
 using CmlLib.Core.Auth;
 using CmlLib.Core.Installer.Forge;
@@ -107,16 +106,10 @@ public sealed class GameService(PathService paths, Downloads downloads, IJavaPro
                 : await installer.Install(instance.MinecraftVersion, instance.LoaderVersion, options);
         }
         // NeoForge's installer writes a standard launcher profile into the isolated game directory.
-        var xml = XDocument.Parse(await downloads.Http.GetStringAsync("https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml", ct));
-        var parts = instance.MinecraftVersion.Split('.');
-        if (instance.LoaderVersion == null && (parts.Length < 2 || parts[0] != "1")) throw new InvalidOperationException("Версия NeoForge должна быть указана для этой версии Minecraft.");
-        var prefix = parts.Length >= 2 ? parts[1] + "." + (parts.Length > 2 ? parts[2] : "0") + "." : "";
-        var neo = instance.LoaderVersion ?? xml.Descendants("version").Select(x => x.Value).LastOrDefault(v => v.StartsWith(prefix, StringComparison.Ordinal) && !v.Contains("beta"))
-            ?? throw new InvalidOperationException("Стабильный NeoForge для этой версии Minecraft не найден.");
-        var url = $"https://maven.neoforged.net/releases/net/neoforged/neoforge/{neo}/neoforge-{neo}-installer.jar";
-        var hash = (await downloads.Http.GetStringAsync(url + ".sha1", ct)).Trim().Split(' ')[0];
+        var core = await new ServerCores(downloads).NeoForgeAsync(instance.MinecraftVersion,instance.LoaderVersion,ct);
+        var neo = core.Build;
         var jar = PathService.SafeChild(paths.Cache, $"neoforge-{neo}-installer.jar");
-        await downloads.FileAsync(url, jar, hash, "SHA1", null, ct);
+        await downloads.FileAsync(core.Url, jar, core.Hash, core.Algorithm, null, ct);
         await launcher.InstallAsync(instance.MinecraftVersion, ct);
         await JsonStore.WriteAsync(Path.Combine(paths.Game(instance.Id), "launcher_profiles.json"), new { profiles = new { } }, ct);
         var start = new ProcessStartInfo(javaPath) { WorkingDirectory = paths.Game(instance.Id), UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
