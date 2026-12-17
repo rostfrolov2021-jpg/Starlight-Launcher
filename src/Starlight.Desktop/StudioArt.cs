@@ -50,10 +50,11 @@ public static class StudioArt
     public static IImage Icon(string? key) => Picture("build-icons/" + (Icons.Contains(key) ? key : "grass-block") + ".png");
     public static string Loader(string? kind) => kind switch
     {
-        "Forge" => "loaders/forge.svg", "NeoForge" or "Youer" => "loaders/neoforge.png",
+        "Forge" => "loaders/forge.svg", "NeoForge" => "loaders/neoforge.png",
+        "Youer" => "loaders/youer.png", "Arclight" => "loaders/arclight.jpg",
         "Fabric" => "loaders/fabric.png", "Paper" => "build-icons/bookshelf.png",
-        "Spigot" => "build-icons/cogwheel.png", "Nukkit" => "build-icons/command-block.png",
-        "Arclight" => "build-icons/beacon.png", _ => "loaders/vanilla.png"
+        "Spigot" => "build-icons/cogwheel.png", "Nukkit" => "loaders/nukkit.png",
+        _ => "loaders/vanilla.png"
     };
 }
 

@@ -122,6 +122,24 @@ public sealed partial class MainWindow : Window
                     }
                     model.Page = 5;
                 }
+                if(Environment.GetEnvironmentVariable("STARLIGHT_CORE_ICON_SMOKE")=="1")
+                {
+                    model.Page=2;
+                    foreach(var kind in new[]{Starlight.Domain.ServerKind.Youer,Starlight.Domain.ServerKind.Arclight,Starlight.Domain.ServerKind.Nukkit})
+                    {
+                        var sample=new Starlight.Domain.LocalServer(Guid.NewGuid(),kind.ToString(),
+                            kind==Starlight.Domain.ServerKind.Nukkit?"Bedrock":"1.21.1",kind);
+                        model.Servers.Add(sample);
+                        model.SelectedServer=sample;
+                        await Task.Delay(350);
+                        var logo=StudioArt.Picture(StudioArt.Loader(kind.ToString()));
+                        if(!this.GetVisualDescendants().OfType<Image>().Any(i=>i.IsEffectivelyVisible && i.Width==32 && i.Source==logo))
+                            throw new Exception("Missing core logo "+kind);
+                    }
+                    await Task.Delay(300);
+                    using var frame=new RenderTargetBitmap(new PixelSize((int)Bounds.Width,(int)Bounds.Height),new Vector(96,96));
+                    frame.Render(this);frame.Save(Path.Combine(localeDirectory,"server-icons.png"));
+                }
                 if(Environment.GetEnvironmentVariable("STARLIGHT_PLUGIN_SMOKE")=="1")
                 {
                     Width=1050;
